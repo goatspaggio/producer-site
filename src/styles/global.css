@@ -1,12 +1,11 @@
 /* Hallmark · shape: custom (an operating system: desktop, windows, taskbar) · genre: atmospheric · theme: brand · redesign: full
- * paper: oklch(0.14 0.005 285) · accent: oklch(0.40 0.27 268) · display: Libre Bodoni Variable · body: Hanken Grotesk Variable · hero: the laptop opening into the desktop, scrubbed by scroll · nav: desktop icons + taskbar start menu · footer: taskbar · signature: scroll opens TAIMA's laptop a frame at a time and the screen becomes the site, MOMONEY playing muffled behind it
- * axes: dark/high-contrast-serif/cool · posture: the page is one object, a desktop · contrast: pass · fold: pass · v2.0.0 */
+ * paper: oklch(0.14 0.005 285) · accent: oklch(0.40 0.27 268) · display: Archivo Variable at wdth 125, light · body: Archivo Variable · hero: the laptop opening into the desktop, scrubbed by scroll · nav: desktop icons + taskbar start menu · footer: taskbar · signature: scroll opens TAIMA's laptop a frame at a time and the screen becomes the site; on the desktop the name swells and lights up in LED blue under the pointer
+ * axes: dark/display-heavy/cool · posture: the page is one object, a desktop · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: E (the home has only the name), by the owner's choice; the words live in the windows, which are real pages
  * waive 11 (OS window) · the owner asked for a computer interface inside the laptop: the windows are the site's real navigation, not a mock-up
  * answered 41: --sheet-ink only ever sits on the gesso track sheet, never on --surface
  * dropped: top nav, REC dot, red-orange accent, mono labels, count-in, arrangement, manifesto, tap tempo, footer, the kick-driven wordmark, the tagline, the open button, glass · the owner asked to remove them */
-@import '@fontsource-variable/libre-bodoni/wght.css';
-@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/archivo/wdth.css';
 
 /* ------------------------------------------------------------------ tokens */
 :root {
@@ -36,8 +35,10 @@
   --sheet-muted: #55524c;
   --sheet-line: rgb(11 11 13 / 0.15);
 
-  --font: 'Hanken Grotesk Variable', 'Helvetica Neue', system-ui, sans-serif;
-  --font-display: 'Libre Bodoni Variable', 'Bodoni 72', Didot, serif;
+  /* one family, two voices: Archivo at its widest and light for the name and the titles, at normal
+     width for everything else */
+  --font: 'Archivo Variable', 'Helvetica Neue', system-ui, sans-serif;
+  --wide: 125%;
 
   --bar-h: 52px;
   --r-win: 14px;
@@ -124,7 +125,7 @@ h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; font-synthesis:
 
 .wall { position: absolute; inset: 0; overflow: clip; background: var(--asfalto); }
 .wall picture, .wall img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wall img { object-fit: cover; object-position: 50% 55%; }
+.wall img { object-fit: cover; object-position: 50% 55%; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 /* the name, alone, in the middle of the desktop */
 .wall__brand {
   position: absolute; z-index: 1; inset: 0 0 var(--bar-h) 0;
@@ -132,14 +133,22 @@ h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; font-synthesis:
   pointer-events: none;
 }
 .wordmark {
-  margin: 0 -0.08em 0 0; /* the last letter's tracking would push the name off centre */
-  font-family: var(--font-display);
-  font-size: clamp(3.25rem, 1.6rem + 8.5vw, 10rem);
-  font-weight: 400;
+  margin: 0 -0.14em 0 0; /* the last letter's tracking would push the name off centre */
+  font-size: clamp(2.75rem, 1rem + 7.5vw, 8.75rem);
+  font-stretch: var(--wide);
+  font-weight: 200;
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   color: var(--gesso);
   white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
+}
+/* each letter swells and lights up under the pointer: --glow (0..1) is written by wordmark.ts */
+.wordmark > span[data-paint] {
+  --glow: 0;
+  text-shadow:
+    0 0 calc(var(--glow) * 0.18em) rgb(from var(--led-tint) r g b / calc(var(--glow) * 0.85)),
+    0 0 calc(var(--glow) * 0.6em) rgb(from var(--led) r g b / calc(var(--glow) * 0.9));
 }
 
 .icons {
@@ -153,7 +162,7 @@ h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; font-synthesis:
   text-decoration: none;
   transition: background-color 150ms ease;
 }
-.icons img { width: 80px; height: 64px; transition: transform 140ms var(--ease-out); }
+.icons img { width: 80px; height: 64px; transition: transform 140ms var(--ease-out); -webkit-user-drag: none; user-select: none; }
 .icons a:active img { transform: scale(0.94); }
 .icons span {
   padding: 2px 8px; border-radius: 6px;
@@ -177,7 +186,7 @@ h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; font-synthesis:
 .bar__start {
   height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-ctl);
   background: transparent; color: var(--gesso);
-  font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; letter-spacing: 0.08em;
+  font-size: 0.95rem; font-stretch: var(--wide); font-weight: 300; letter-spacing: 0.14em;
   transition: background-color 150ms ease, transform 120ms var(--ease-out);
 }
 .bar__start:active { transform: scale(0.96); }
@@ -279,7 +288,7 @@ h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; font-synthesis:
 .win__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size; scrollbar-width: thin; }
 .win--s .win__body { flex: none; }
 
-.win h1 { font-family: var(--font-display); font-size: clamp(2.4rem, 1.6rem + 2.4vw, 3.6rem); font-weight: 400; line-height: 1.04; letter-spacing: -0.01em; }
+.win h1 { font-size: clamp(2.2rem, 1.4rem + 2.4vw, 3.4rem); font-stretch: var(--wide); font-weight: 250; line-height: 1.04; letter-spacing: -0.01em; }
 
 /* ------------------------------------------------------------------ window: Beat */
 .beats__head { padding: 32px 28px 16px; display: grid; gap: 12px; }
@@ -306,10 +315,24 @@ h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; font-synthesis:
 .track__play[aria-pressed='true'] { background: var(--led); color: var(--gesso); }
 html:not(.js) .track__play { visibility: hidden; }
 .track__meta { grid-area: meta; min-width: 0; }
-.track__title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; line-height: 1.1; }
+.track__title { font-size: 1.3rem; font-stretch: var(--wide); font-weight: 400; line-height: 1.15; }
 .track__tag { font-size: 0.875rem; color: var(--cemento); }
 .track__line { grid-area: line; font-size: 0.95rem; color: var(--gesso-a80); }
-.track__wave { grid-area: wave; cursor: pointer; }
+.track__wave { grid-area: wave; position: relative; cursor: pointer; touch-action: none; border-radius: 4px; }
+.track__wave:focus-visible { outline-offset: 4px; }
+/* the scrubber: where the pointer would land, with the time above it */
+.track__hover {
+  position: absolute; top: -4px; bottom: -4px; left: calc(var(--h, 0) * 100%); width: 1px;
+  background: var(--gesso); opacity: 0; pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.track__hover span {
+  position: absolute; bottom: calc(100% + 4px); left: 0; translate: -50% 0;
+  padding: 0 4px; border-radius: 4px; background: var(--asfalto);
+  font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--gesso); white-space: nowrap;
+}
+.track__wave.is-scrubbing .track__hover { opacity: 1; }
+@media (hover: hover) { .track__wave:hover .track__hover, .track__wave:hover .wave__hover { opacity: 1; } }
 .track__time { grid-area: time; font-size: 0.875rem; color: var(--cemento); font-variant-numeric: tabular-nums; text-align: right; }
 .track__ask {
   grid-area: ask; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
@@ -329,6 +352,7 @@ html:not(.js) .track__play { visibility: hidden; }
 .wave { width: 100%; height: 2.5rem; overflow: visible; }
 .wave path { stroke-width: 1.6; fill: none; vector-effect: non-scaling-stroke; }
 .wave__base { stroke: var(--gesso-a25); }
+.wave__hover { stroke: var(--gesso-a64); clip-path: inset(0 calc(100% - var(--h, 0) * 100%) 0 0); opacity: 0; transition: opacity 160ms ease; }
 .wave__fill { stroke: var(--led-tint); clip-path: inset(0 calc(100% - var(--p, 0) * 100%) 0 0); }
 
 /* ------------------------------------------------------------------ window: Chi sono */
@@ -339,7 +363,7 @@ html:not(.js) .track__play { visibility: hidden; }
 .about__photos { display: grid; gap: 12px; }
 .about__photos img { width: 100%; height: auto; border-radius: var(--r-ctl); }
 .about__desk { width: 72%; justify-self: end; }
-.about__quote.about__quote { font-size: clamp(2.6rem, 1rem + 4.5vw, 5rem); letter-spacing: -0.015em; max-width: 12ch; margin-bottom: 0.45em; }
+.about__quote.about__quote { font-size: clamp(2.2rem, 0.9rem + 3.8vw, 4.2rem); letter-spacing: -0.015em; max-width: 12ch; margin-bottom: 0.45em; }
 .about__text p { max-width: 60ch; margin: 0 0 1em; font-size: 1.05rem; line-height: 1.7; color: var(--gesso-a80); }
 .about__text .about__drop { font-size: 1.25rem; font-weight: 500; line-height: 1.5; color: var(--gesso); }
 .about__ctas.about__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 1.6rem; color: var(--gesso); }
@@ -351,7 +375,7 @@ html:not(.js) .track__play { visibility: hidden; }
 /* ------------------------------------------------------------------ windows: documents and notes */
 .doc { padding: clamp(20px, 3vw, 36px); max-width: 68ch; }
 .doc h1 { margin-bottom: 0.6em; }
-.doc h2 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 500; margin: 1.8em 0 0.5em; }
+.doc h2 { font-size: 1.2rem; font-stretch: var(--wide); font-weight: 400; margin: 1.8em 0 0.5em; }
 .doc p, .doc li { color: var(--gesso-a80); }
 .doc p + p { margin-top: 0.8em; }
 .doc ul { padding-left: 1.2em; }
@@ -372,9 +396,9 @@ html:not(.js) .track__play { visibility: hidden; }
   float: left; width: 100%;
   display: flex; gap: 0.7rem; align-items: baseline;
   margin-bottom: 0.8rem;
-  font-family: var(--font-display); font-size: clamp(1.5rem, 1rem + 1.6cqi, 2.2rem); font-weight: 400; line-height: 1.1;
+  font-size: clamp(1.4rem, 1rem + 1.4cqi, 2rem); font-stretch: var(--wide); font-weight: 300; line-height: 1.1;
 }
-.brief .step legend small { font-family: var(--font); font-size: 0.5em; font-weight: 500; color: var(--cemento); }
+.brief .step legend small { font-stretch: 100%; font-size: 0.5em; font-weight: 500; color: var(--cemento); }
 .step__n { color: var(--led-tint); font-variant-numeric: tabular-nums; }
 .brief .step legend + * { clear: both; }
 .brief .hint { color: var(--cemento); margin: 0 0 1.1rem; max-width: 52ch; }
@@ -439,7 +463,7 @@ html:not(.js) .track__play { visibility: hidden; }
   background: var(--asfalto-2); border: 1px solid var(--gesso-a12); border-radius: var(--r-win);
   touch-action: manipulation;
 }
-.brief .minitap__pad span { font-family: var(--font-display); font-size: 2.4rem; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.brief .minitap__pad span { font-size: 2.2rem; font-stretch: var(--wide); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
 .brief .minitap__pad small { font-size: 0.85rem; color: var(--cemento); }
 .brief .minitap p { margin: 0 0 0.4rem; }
 .brief .linkish { background: none; border: 0; padding: 0.6rem 0; color: var(--cemento); text-decoration: underline; min-height: 44px; }
@@ -452,7 +476,7 @@ html:not(.js) .track__play { visibility: hidden; }
 .brief .sheet { position: sticky; top: 16px; }
 .brief .sheet__inner { background: var(--gesso); color: var(--sheet-ink); padding: clamp(1.1rem, 2.4cqi, 1.8rem); border-radius: var(--r-win); }
 .brief .sheet__head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--sheet-ink); padding-bottom: 0.6rem; font-size: 0.9rem; font-weight: 600; }
-.brief .sheet__title { font-family: var(--font-display); font-size: clamp(2rem, 1.2rem + 3cqi, 3.4rem); font-weight: 500; line-height: 1; margin: 1.1rem 0 1rem; overflow-wrap: anywhere; letter-spacing: -0.01em; }
+.brief .sheet__title { font-size: clamp(1.8rem, 1.1rem + 3cqi, 3rem); font-stretch: var(--wide); font-weight: 500; line-height: 1; margin: 1.1rem 0 1rem; overflow-wrap: anywhere; letter-spacing: -0.01em; }
 .brief .sheet__rows { margin: 0; }
 .brief .sheet__rows > div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--sheet-line); }
 .brief .sheet__rows dt { color: var(--sheet-muted); font-size: 0.88rem; padding-top: 0.1rem; }
@@ -467,7 +491,7 @@ html:not(.js) .track__play { visibility: hidden; }
 .brief .status.is-error { color: var(--led-deep); font-weight: 600; }
 
 .brief .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--gap-col); border-top: 1px solid var(--gesso-a12); padding-top: 2rem; }
-.brief .faq h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 1.2rem + 1.8cqi, 2.6rem); font-weight: 400; line-height: 1.05; }
+.brief .faq h2 { font-size: clamp(1.6rem, 1.1rem + 1.8cqi, 2.4rem); font-stretch: var(--wide); font-weight: 300; line-height: 1.05; }
 .brief .faq dl { margin: 0; }
 .brief .faq__item { border-bottom: 1px solid var(--gesso-a12); padding: 1.2rem 0; }
 .brief .faq dt { font-weight: 600; font-size: 1.1rem; }

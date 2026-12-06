@@ -9,7 +9,20 @@ const wins = document.querySelector<HTMLElement>('[data-wins]')!;
 const tasks = document.querySelector<HTMLElement>('[data-tasks]');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(pointer: fine)').matches;
-const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/** A critically damped spring (no overshoot) as a CSS linear() easing, and how long it takes to settle.
+ *  `response` is Apple's: roughly the seconds the spring takes to get there. */
+function spring(response: number) {
+  const w = (2 * Math.PI) / response;
+  const settle = 6.6 / w; // 99.9% of the way
+  const pts = Array.from({ length: 33 }, (_, i) => {
+    const t = (i / 32) * settle;
+    return (1 - (1 + w * t) * Math.exp(-w * t)).toFixed(4);
+  });
+  pts[32] = '1';
+  return { easing: `linear(${pts.join(', ')})`, duration: Math.round(settle * 1000) };
+}
+const OPEN = spring(0.42);
+const SHUT = spring(0.3);
 
 const ROUTES = new Set(['/beat', '/chi-sono', '/commissiona', '/privacy', '/termini']);
 const cache = new Map<string, Promise<string>>();
@@ -125,9 +138,9 @@ function animateOpen(win: HTMLElement, from?: Element | null) {
   const dy = r ? r.top + r.height / 2 - (w.top + w.height / 2) : 24;
   win.animate([
     { transform: `translate(${dx}px, ${dy}px) scale(${r ? 0.18 : 0.96})`, opacity: 0 },
-    { opacity: 1, offset: 0.35 },
+    { opacity: 1, offset: 0.2 },
     { transform: 'none', opacity: 1 },
-  ], { duration: 460, easing: EASE_OUT });
+  ], OPEN);
 }
 
 async function close(win: HTMLElement, push = true) {
@@ -140,8 +153,9 @@ async function close(win: HTMLElement, push = true) {
     const dy = r ? r.top + r.height / 2 - (w.top + w.height / 2) : 16;
     await win.animate([
       { transform: 'none', opacity: 1 },
+      { opacity: 1, offset: 0.6 },
       { transform: `translate(${dx}px, ${dy}px) scale(${r ? 0.18 : 0.97})`, opacity: 0 },
-    ], { duration: 220, easing: EASE_OUT, fill: 'forwards' }).finished;
+    ], { ...SHUT, fill: 'forwards' }).finished;
   }
   win.remove();
   const next = topWin();
@@ -248,19 +262,22 @@ function taskbar() {
   const bar = document.querySelector<HTMLElement>('[data-progress]');
   let titles: Record<string, string> = {};
   try { titles = JSON.parse(document.querySelector<HTMLElement>('[data-titles]')?.dataset.titles ?? '{}'); } catch { /* keep slugs */ }
-  let lastVol = audio.getState().volume || 0.08;
+  // the slider is perceptual: gain = position². A linear one would crowd every usable level into its first few millimetres.
+  const toGain = (v: number) => (v / 100) ** 2;
+  const toPos = (g: number) => Math.sqrt(g) * 100;
+  let lastVol = audio.getState().volume || 0.045;
 
   playBtn?.addEventListener('click', () => audio.toggle());
-  vol?.addEventListener('input', () => { vol.style.setProperty('--v', `${vol.value}%`); audio.setVolume(Number(vol.value) / 100); if (Number(vol.value) > 0) lastVol = Number(vol.value) / 100; });
+  vol?.addEventListener('input', () => { vol.style.setProperty('--v', `${vol.value}%`); audio.setVolume(toGain(Number(vol.value))); if (Number(vol.value) > 0) lastVol = toGain(Number(vol.value)); });
   mute?.addEventListener('click', () => {
     const v = audio.getState().volume;
-    if (v > 0) { lastVol = v; audio.setVolume(0); } else audio.setVolume(lastVol || 0.08);
+    if (v > 0) { lastVol = v; audio.setVolume(0); } else audio.setVolume(lastVol || 0.045);
   });
   audio.onChange((s) => {
     playBtn?.setAttribute('aria-pressed', String(s.playing));
     playBtn?.setAttribute('aria-label', s.playing ? 'Pausa' : 'Riproduci');
     if (now) now.textContent = titles[s.slug] ?? s.slug;
-    if (vol) { vol.value = String(Math.round(s.volume * 100)); vol.style.setProperty('--v', `${vol.value}%`); }
+    if (vol) { vol.value = toPos(s.volume).toFixed(1); vol.style.setProperty('--v', `${vol.value}%`); }
     mute?.setAttribute('aria-pressed', String(s.volume === 0));
     syncTracks();
   });
@@ -270,15 +287,22 @@ function taskbar() {
     const p = audio.progress();
     bar?.style.setProperty('--p', p.toFixed(4));
     document.querySelectorAll<HTMLElement>('[data-track]').forEach((row) => {
-      row.style.setProperty('--p', row.dataset.track === s.slug ? p.toFixed(4) : '0');
+      const on = row.dataset.track === s.slug;
+      const w = row.querySelector<HTMLElement>('[data-seek]');
+      if (w?.classList.contains('is-scrubbing')) return; // the pointer leads while scrubbing
+      row.style.setProperty('--p', on ? p.toFixed(4) : '0');
+      w?.style.removeProperty('--p');
+      const secs = on ? Math.round(p * Number(w?.dataset.duration || 0)) : 0;
+      w?.setAttribute('aria-valuenow', String(secs));
+      w?.setAttribute('aria-valuetext', fmt(secs));
     });
     if (s.playing) requestAnimationFrame(tick);
   };
   audio.onChange((s) => { if (s.playing) requestAnimationFrame(tick); });
 
   const clock = document.querySelector<HTMLTimeElement>('[data-clock]');
-  const fmt = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
-  const set = () => { if (clock) { const d = new Date(); clock.textContent = fmt.format(d); clock.dateTime = d.toISOString(); } };
+  const clockFmt = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const set = () => { if (clock) { const d = new Date(); clock.textContent = clockFmt.format(d); clock.dateTime = d.toISOString(); } };
   set();
   setInterval(set, 15000);
 }
@@ -290,16 +314,63 @@ document.addEventListener('click', (e) => {
   const slug = b.closest<HTMLElement>('[data-track]')?.dataset.track;
   if (slug) audio.toggle(slug);
 });
-// click on a waveform to jump there
-document.addEventListener('click', (e) => {
-  const w = (e.target as Element).closest<HTMLElement>('[data-seek]');
-  if (!w) return;
-  const slug = w.closest<HTMLElement>('[data-track]')?.dataset.track;
-  if (!slug) return;
+// Waveforms are scrubbers: hover shows where you would land, press and drag moves the beat with the
+// pointer (1:1, from where you grabbed), arrow keys step 5 seconds. A beat that is not playing starts.
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const waveAt = (w: HTMLElement, x: number) => {
   const r = w.getBoundingClientRect();
-  const t = (e.clientX - r.left) / r.width;
-  if (audio.getState().slug !== slug || !audio.getState().playing) audio.play(slug).then(() => audio.seek(t));
+  return Math.min(1, Math.max(0, (x - r.left) / r.width));
+};
+const slugOf = (w: HTMLElement) => w.closest<HTMLElement>('[data-track]')?.dataset.track;
+function seekTrack(slug: string, t: number) {
+  const s = audio.getState();
+  if (s.slug !== slug || !s.playing) audio.play(slug).then(() => audio.seek(t));
   else audio.seek(t);
+}
+document.addEventListener('pointermove', (e) => {
+  const w = (e.target as Element).closest?.<HTMLElement>('[data-seek]');
+  if (!w) return;
+  const t = waveAt(w, e.clientX);
+  w.style.setProperty('--h', t.toFixed(4));
+  const label = w.querySelector<HTMLElement>('[data-seek-time]');
+  if (label) label.textContent = fmt(t * Number(w.dataset.duration || 0));
+}, { passive: true });
+document.addEventListener('pointerdown', (e) => {
+  const w = (e.target as Element).closest<HTMLElement>('[data-seek]');
+  const slug = w && slugOf(w);
+  if (!w || !slug || e.button !== 0) return;
+  e.preventDefault();
+  w.setPointerCapture(e.pointerId);
+  w.classList.add('is-scrubbing');
+  seekTrack(slug, waveAt(w, e.clientX));
+  let pending = 0;
+  const move = (ev: PointerEvent) => {
+    const t = waveAt(w, ev.clientX);
+    w.style.setProperty('--h', t.toFixed(4));
+    w.style.setProperty('--p', t.toFixed(4));
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => audio.seek(t)); // at most one seek per frame
+  };
+  const up = () => {
+    w.classList.remove('is-scrubbing');
+    w.removeEventListener('pointermove', move);
+    w.removeEventListener('pointerup', up);
+    w.removeEventListener('pointercancel', up);
+  };
+  w.addEventListener('pointermove', move);
+  w.addEventListener('pointerup', up);
+  w.addEventListener('pointercancel', up);
+});
+document.addEventListener('keydown', (e) => {
+  const w = (e.target as Element).closest?.<HTMLElement>('[data-seek]');
+  const slug = w && slugOf(w);
+  if (!w || !slug) return;
+  const dur = Number(w.dataset.duration || 0) || 1;
+  const now = audio.getState().slug === slug ? audio.progress() : 0;
+  const steps: Record<string, number> = { ArrowRight: 5 / dur, ArrowUp: 5 / dur, ArrowLeft: -5 / dur, ArrowDown: -5 / dur, Home: -1, End: 1 };
+  if (!(e.key in steps)) return;
+  e.preventDefault();
+  seekTrack(slug, Math.min(0.999, Math.max(0, now + steps[e.key])));
 });
 
 export function bootOs() {

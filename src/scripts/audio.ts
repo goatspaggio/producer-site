@@ -2,13 +2,15 @@
 // The filter is the point: away from the Beat window the music sits muffled in the background, like a
 // session heard through the studio door. Bringing the Beat window to the front opens it up, smoothly.
 
+import versions from '../data/audio.json';
+
 type State = { playing: boolean; slug: string; volume: number };
 type Listener = (s: State) => void;
 
 export const DEFAULT_SLUG = 'momoney';
-const VOL_KEY = 'taima:volume';
+const VOL_KEY = 'taima:vol'; // renamed when the default changed, so everyone starts from it again
 /** First visit: quiet, so the beat never ambushes anyone. */
-const DEFAULT_VOLUME = 0.08;
+const DEFAULT_VOLUME = 0.045;
 /** Cut-off frequencies, in Hz. */
 const CLOSED = 300; // the laptop lid shut
 const MUFFLED = 800; // the desktop: through the door
@@ -26,6 +28,11 @@ let open = false;
 let intro = 1; // 0..1 while the laptop opens on the home page
 let retry: (() => void) | null = null;
 
+const src = (slug: string) => {
+  const v = (versions as Record<string, string>)[slug];
+  return `/audio/${slug}.mp3${v ? `?v=${v}` : ''}`;
+};
+
 function storedVolume() {
   try {
     const raw = localStorage.getItem(VOL_KEY);
@@ -36,6 +43,7 @@ function storedVolume() {
 
 let state: State = { playing: false, slug: DEFAULT_SLUG, volume: storedVolume() };
 
+const level = () => 0.3 + 0.7 * intro;
 const cutoff = () => (intro < 1 ? CLOSED * (MUFFLED / CLOSED) ** intro : open ? OPEN : MUFFLED);
 
 function graph() {
@@ -50,7 +58,7 @@ function graph() {
   filter.Q.value = 0.6; // no resonant bump at the cut-off
   filter.frequency.value = cutoff();
   presence = ctx.createGain();
-  presence.gain.value = 0.3 + 0.7 * intro;
+  presence.gain.value = level();
   gain = ctx.createGain();
   gain.gain.value = 0;
   src.connect(filter).connect(presence).connect(gain).connect(ctx.destination);
@@ -84,7 +92,7 @@ export function play(slug: string = state.slug, { fadeIn = 0.25 } = {}) {
   graph();
   if (!el || !ctx || !gain) return Promise.resolve();
   disarm();
-  if (!el.src || state.slug !== slug) el.src = `/audio/${slug}.mp3`;
+  if (!el.src || state.slug !== slug) el.src = src(slug);
   set({ slug });
   ctx.resume().catch(() => {}); // not awaited: without a gesture it never settles
   const t = ctx.currentTime;
@@ -131,7 +139,7 @@ export function setIntro(p: number) {
   if (!filter || !ctx || !presence) return;
   const t = ctx.currentTime;
   filter.frequency.setTargetAtTime(cutoff(), t, 0.06);
-  presence.gain.setTargetAtTime(0.3 + 0.7 * intro, t, 0.06);
+  presence.gain.setTargetAtTime(level(), t, 0.06);
 }
 
 export function onChange(l: Listener) {

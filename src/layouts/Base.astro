@@ -4,8 +4,7 @@ import { Picture } from 'astro:assets';
 import Taskbar from '../components/Taskbar.astro';
 import { SITE } from '../data/site';
 import wall from '../assets/studio/wall.jpg';
-import bodoniUrl from '@fontsource-variable/libre-bodoni/files/libre-bodoni-latin-wght-normal.woff2?url';
-import hankenUrl from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
+import archivoUrl from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -70,8 +69,7 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="preload" href={bodoniUrl} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={hankenUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={archivoUrl} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#0b0b0d" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -98,17 +96,18 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     <a class="skip" href="#main">Salta al contenuto</a>
     <div class={home ? 'os is-pre' : 'os'} id="desktop" data-os>
       <div class="wall">
-        <Picture src={wall} formats={['avif', 'webp']} widths={[960, 1440, 1800]} sizes="100vw" alt="" quality={70} loading="eager" fetchpriority={home ? 'low' : 'high'} decoding="async" data-wall />
+        <Picture src={wall} formats={['avif', 'webp']} widths={[960, 1440, 1800]} sizes="100vw" alt="" quality={70} loading="eager" fetchpriority={home ? 'low' : 'high'} decoding="async" draggable="false" data-wall />
+        {/* one span per letter: the name swells letter by letter under the pointer (src/scripts/wordmark.ts) */}
         <div class="wall__brand">
           {home
-            ? <h1 class="wordmark" data-paint>{SITE.name}</h1>
-            : <p class="wordmark" aria-hidden="true">{SITE.name}</p>}
+            ? <h1 class="wordmark" data-wordmark><span class="sr-only">{SITE.name}</span>{[...SITE.name].map((c) => <span aria-hidden="true" data-paint>{c}</span>)}</h1>
+            : <p class="wordmark" data-wordmark aria-hidden="true">{[...SITE.name].map((c) => <span data-paint>{c}</span>)}</p>}
         </div>
       </div>
       <nav class="icons" aria-label="Desktop">
         {icons.map((i) => (
           <a href={i.href}>
-            <img src={`/icons/${i.icon}.svg`} width="80" height="64" alt="" data-paint />
+            <img src={`/icons/${i.icon}.svg`} width="80" height="64" alt="" draggable="false" data-paint />
             <span data-paint>{i.label}</span>
           </a>
         ))}

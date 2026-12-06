@@ -3,6 +3,7 @@
 //    with ffmpeg and writes waveform peaks to src/data/peaks.json
 //  - photos: crops/blurs third-party content out of the studio shots into src/assets/studio/
 // Run: npm run assets   (needs ffmpeg on PATH, or FFMPEG=path/to/ffmpeg.exe)
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -104,6 +105,19 @@ async function beats() {
   }
   mkdirSync(OUT_DATA, { recursive: true });
   writeFileSync(join(OUT_DATA, 'peaks.json'), JSON.stringify(data));
+  audioVersions();
+}
+
+// A short content hash per MP3, used in the URL (/audio/momoney.mp3?v=…): a re-encoded beat reaches
+// every visitor at once instead of waiting for the cached copy to expire.
+function audioVersions() {
+  const versions = {};
+  for (const slug of Object.values(BEAT_SLUGS)) {
+    const file = join(OUT_AUDIO, `${slug}.mp3`);
+    if (existsSync(file)) versions[slug] = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 10);
+  }
+  writeFileSync(join(OUT_DATA, 'audio.json'), JSON.stringify(versions));
+  console.log('audio versions written');
 }
 
 // Crops are in original pixel coordinates (2268x4032 iPhone shots).
@@ -146,3 +160,4 @@ const which = process.argv[2];
 if (!which || which === 'beats') await beats();
 if (!which || which === 'photos') await photos();
 if (which === 'wallpaper') await wallpaper();
+if (which === 'versions') audioVersions();

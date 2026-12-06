@@ -53,7 +53,14 @@ function ready(img: HTMLImageElement) {
   return img.complete && img.naturalWidth ? Promise.resolve() : img.decode().catch(() => {});
 }
 
-const fontOf = (cs: CSSStyleDeclaration) => `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+// The font shorthand takes width only as a keyword: 125% is "expanded".
+const STRETCH: [number, string][] = [[50, 'ultra-condensed'], [62.5, 'extra-condensed'], [75, 'condensed'], [87.5, 'semi-condensed'],
+  [100, 'normal'], [112.5, 'semi-expanded'], [125, 'expanded'], [150, 'extra-expanded'], [200, 'ultra-expanded']];
+const stretchOf = (cs: CSSStyleDeclaration) => {
+  const pct = parseFloat(cs.fontStretch) || 100;
+  return STRETCH.reduce((a, b) => (Math.abs(b[0] - pct) < Math.abs(a[0] - pct) ? b : a))[1];
+};
+const fontOf = (cs: CSSStyleDeclaration) => `${cs.fontStyle} ${cs.fontWeight} ${stretchOf(cs)} ${cs.fontSize} ${cs.fontFamily}`;
 
 function fontReady(el: HTMLElement) {
   return document.fonts.load(fontOf(getComputedStyle(el)), el.textContent ?? '').then(() => {}, () => {});
@@ -69,6 +76,8 @@ function text(g: CanvasRenderingContext2D, el: HTMLElement, k: number) {
   const cs = getComputedStyle(el);
   g.save();
   g.font = fontOf(cs);
+  const fx = g as CanvasRenderingContext2D & { fontStretch?: string };
+  if ('fontStretch' in fx) fx.fontStretch = stretchOf(cs) as never;
   g.fillStyle = cs.color;
   g.textBaseline = 'alphabetic';
   g.textAlign = 'left';

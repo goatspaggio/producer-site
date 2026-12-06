@@ -38,7 +38,10 @@ const schema = [{
               <p class="track__tag">{b.tag}</p>
             </div>
             <p class="track__line">{b.line}</p>
-            <div class="track__wave" data-seek><Waveform peaks={b.peaks} /></div>
+            <div class="track__wave" data-seek data-duration={b.duration} role="slider" tabindex="0" aria-label={`Posizione in ${b.title}`} aria-valuemin="0" aria-valuemax={b.duration} aria-valuenow="0" aria-valuetext="0:00">
+              <Waveform peaks={b.peaks} />
+              <span class="track__hover" aria-hidden="true"><span data-seek-time></span></span>
+            </div>
             <span class="track__time">{time(b.duration)}</span>
             <a class="track__ask" href={`/commissiona?ref=${b.slug}`}>Voglio qualcosa così</a>
           </li>

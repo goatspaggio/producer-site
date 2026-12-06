@@ -2,8 +2,9 @@
 // and scrolling back closes it; a click or a tap opens it all the way. MOMONEY starts with it, quiet
 // and muffled, getting brighter as the lid lifts. At the end the camera is square to the screen, the
 // screen covers the view and shows a painting of the desktop underneath: the page simply takes over.
-// Browsers start audio only from a click, a tap or a key: a wheel alone cannot, so then the music
-// starts at the visitor's first click (see audio.ts).
+// Browsers start audio only from a press (mouse button, finger lifted, key): a wheel alone cannot,
+// so a wheel-only visitor gets the music at their first press, anywhere (see audio.ts). Pressing and
+// dragging the scene scrubs it too, like a finger, and that press starts the music on the spot.
 import * as audio from './audio';
 import type { Scene } from './laptop';
 
@@ -15,6 +16,8 @@ const canvas = document.querySelector<HTMLCanvasElement>('[data-intro-gl]');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Seconds a click takes to open the laptop from shut. */
 const AUTO_TIME = 3.2;
+/** The scroll-following spring: Apple's response, in seconds. */
+const SPRING_W = (2 * Math.PI) / 0.55;
 
 function webgl() {
   try {
@@ -32,7 +35,7 @@ export function runIntro() {
   if (new URLSearchParams(location.search).has('poster')) intro.classList.add('is-poster');
 
   let scene: Scene | null = null;
-  let target = 0, current = 0;
+  let target = 0, current = 0, vel = 0;
   let auto: { from: number; t: number; dur: number } | null = null;
   let raf = 0, last = 0, done = false, handing = false, music = false;
 
@@ -44,9 +47,14 @@ export function runIntro() {
     const go = () => { events.forEach((e) => removeEventListener(e, go)); r(); };
     events.forEach((e) => addEventListener(e, go, { once: true, passive: true }));
   });
-  let has3d = !reduce && !!canvas && webgl();
+  // WebGL is probed on that first sign too: creating a context is slow, and nobody should wait for it
+  // before seeing anything
+  let has3d = !reduce && !!canvas;
   if (has3d) {
-    firstSign().then(() => import('./laptop'))
+    firstSign().then(() => {
+      if (!webgl()) throw new Error('no WebGL');
+      return import('./laptop');
+    })
       .then(({ createScene }) => createScene(canvas!, os))
       .then((s) => { scene = s; s.seek(current); intro.classList.add('has-scene'); run(); })
       .catch(() => { has3d = false; if (target > 0.1 || auto) handOff(); });
@@ -65,23 +73,32 @@ export function runIntro() {
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     if (auto) {
+      const prev = current;
       auto.t = Math.min(1, auto.t + dt / auto.dur);
       target = current = auto.from + (1 - auto.from) * inOutCubic(auto.t);
+      vel = dt ? (current - prev) / dt : 0; // kept, so a scroll that interrupts it inherits the motion
     } else {
-      // follow the scroll with a little weight, so it glides instead of stepping
-      current += (target - current) * (1 - Math.exp(-dt * 5));
-      if (Math.abs(target - current) < 0.0004) current = target;
+      // a critically damped spring follows the scroll: it glides, never overshoots, and a reversal
+      // bends the motion instead of stopping it dead
+      vel += (SPRING_W * SPRING_W * (target - current) - 2 * SPRING_W * vel) * dt;
+      current += vel * dt;
+      if (Math.abs(target - current) < 0.0004 && Math.abs(vel) < 0.002) { current = target; vel = 0; }
     }
     scene.seek(current);
     audio.setIntro(current);
     intro!.classList.toggle('is-moving', current > 0.005);
     if (current >= 0.9995 && target === 1) { current = 1; scene.seek(1); handOff(); return; }
-    if (auto || current !== target) raf = requestAnimationFrame(tick);
+    if (auto || current !== target || vel) raf = requestAnimationFrame(tick);
   }
   const run = () => { if (!raf && !done) { last = 0; raf = requestAnimationFrame(tick); } };
 
   function nudge(delta: number) {
-    if (done || handing || auto) return;
+    if (done || handing) return;
+    if (auto) { // the visitor takes over mid-flight: from where the lid is, with its speed
+      if (delta > 0) return;
+      auto = null;
+      target = current;
+    }
     target = Math.min(1, Math.max(0, target + delta));
     if (!has3d) { if (target > 0.1) openAll(); return; } // no 3D: no frames to scrub through
     run();
@@ -94,6 +111,7 @@ export function runIntro() {
     if (!has3d) { handOff(); return; }
     if (auto) { auto.dur = Math.min(auto.dur, 0.6 / (1 - auto.from + 0.001)); return; } // a second click hurries it
     auto = { from: current, t: 0, dur: Math.max(0.6, AUTO_TIME * (1 - current)) };
+    vel = 0;
     target = 1;
     run();
   }
@@ -131,19 +149,38 @@ export function runIntro() {
   addEventListener('wheel', onWheel, { passive: true });
 
   // a finger: drag up to open, down to close; a tap opens it all the way
-  let touchY = 0, moved = 0;
-  intro.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; moved = 0; }, { passive: true });
+  let touchY = 0;
+  intro.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
   intro.addEventListener('touchmove', (e) => {
     const y = e.touches[0].clientY;
-    moved += Math.abs(touchY - y);
     nudge((touchY - y) / (innerHeight * 1.3));
     touchY = y;
   }, { passive: true });
-  intro.addEventListener('touchend', () => { if (moved > 8) startMusic(); }, { passive: true });
+  intro.addEventListener('touchend', () => startMusic(), { passive: true }); // a lifted finger is a gesture: the music can start
 
+  // a mouse: press and drag scrubs like a finger; a click without a drag opens it all the way.
+  // The press itself starts the music: it is the earliest moment a browser allows it.
+  let dragY: number | null = null, dragged = 0;
+  intro.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0 || (e.target as Element).closest('a')) return;
+    startMusic();
+    dragY = e.clientY; dragged = 0;
+  });
+  addEventListener('pointermove', (e) => {
+    if (dragY === null || done) return;
+    dragged += Math.abs(dragY - e.clientY);
+    nudge((dragY - e.clientY) / (innerHeight * 1.3));
+    dragY = e.clientY;
+  });
+  // a drag may end outside the window: listen on the window. No pointer capture, which would retarget
+  // the click away from the scene
+  const drop = () => { dragY = null; };
+  addEventListener('pointerup', drop);
+  addEventListener('pointercancel', drop);
   // a click or a tap on the scene, or the link (keyboard, no JavaScript): all the way
-  canvas?.addEventListener('click', openAll);
-  intro.querySelector('.intro__poster')?.addEventListener('click', openAll);
+  const onClick = (e: Event) => { if (dragged > 8) { dragged = 0; return; } openAll(e); };
+  canvas?.addEventListener('click', onClick);
+  intro.querySelector('.intro__poster')?.addEventListener('click', onClick);
   link?.addEventListener('click', openAll);
 
   const onKey = (e: KeyboardEvent) => {
