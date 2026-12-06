@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Pagina non trovata" description="Questa pagina non esiste." noindex>
+  <section class="nf wrap">
+    <p class="mono led">404 · fuori tempo</p>
+    <h1 class="h2">Sei andato<br />fuori tempo.</h1>
+    <p class="lead muted">Questa pagina non esiste. Rientra sul quattro.</p>
+    <a class="btn btn--rec" href="/"><span class="rec-dot" aria-hidden="true"></span>Torna alla home</a>
+  </section>
+</Base>
+<style>
+  .nf { min-height: 85svh; display: grid; align-content: center; justify-items: start; gap: 1.4rem; padding-top: 6rem; }
+  .nf p { margin: 0; }
+</style>

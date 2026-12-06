@@ -1,0 +1,49 @@
+---
+// Pre-count before the take: "1 2 3 4", the click an artist asked for when TAIMA got its name.
+---
+<div class="countin" aria-hidden="true" data-countin>
+  <p class="mono countin__label">Pre-count · click on</p>
+  <div class="countin__nums">
+    <span>1</span><span>2</span><span>3</span><span>4</span>
+  </div>
+  <div class="countin__arm"></div>
+</div>
+
+<style>
+  .countin {
+    --beat: 0.3s;
+    position: fixed; inset: 0; z-index: 90;
+    display: grid; place-items: center;
+    background: var(--asfalto);
+    animation: countin-out 0.55s var(--ease-in-out) calc(var(--beat) * 4 + 0.05s) forwards;
+    pointer-events: none;
+  }
+  .countin__label { position: absolute; top: 1.2rem; left: var(--pad); color: var(--cemento); }
+  .countin__nums { position: relative; width: 1ch; height: 1em; font-size: clamp(9rem, 38vw, 30rem); font-weight: 900; font-stretch: 125%; line-height: 1; }
+  .countin__nums span {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    opacity: 0;
+    animation: countin-num var(--beat) linear forwards;
+  }
+  .countin__nums span:nth-child(1) { animation-delay: 0s; }
+  .countin__nums span:nth-child(2) { animation-delay: var(--beat); }
+  .countin__nums span:nth-child(3) { animation-delay: calc(var(--beat) * 2); }
+  .countin__nums span:nth-child(4) { animation-delay: calc(var(--beat) * 3); color: var(--rec); }
+  .countin__arm {
+    position: absolute; bottom: 12vh; left: 50%; width: 2px; height: 14vh; background: var(--gesso);
+    transform-origin: 50% 100%;
+    animation: countin-arm calc(var(--beat) * 2) var(--ease-in-out) 2 alternate both;
+    translate: -50% 0;
+  }
+  @keyframes countin-num {
+    0% { opacity: 1; transform: scale(1.12, 0.86); }
+    25% { transform: none; }
+    92% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes countin-arm { from { rotate: -26deg; } to { rotate: 26deg; } }
+  @keyframes countin-out { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+  .countin { clip-path: inset(0 0 0 0); }
+  :global(html.seen) .countin { display: none; }
+  @media (prefers-reduced-motion: reduce) { .countin { display: none; } }
+</style>

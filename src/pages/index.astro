@@ -1,0 +1,415 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import CountIn from '../components/CountIn.astro';
+import Waveform from '../components/Waveform.astro';
+import { beats } from '../data/beats';
+import { SITE } from '../data/site';
+import room from '../assets/studio/room.jpg';
+import daw from '../assets/studio/daw.jpg';
+import desk from '../assets/studio/desk.jpg';
+
+const steps = [
+  { lane: 'Kick', title: 'Mi mandi un riferimento', text: 'Un link YouTube, un mio beat o una frase tipo «triste ma che spacca». Va bene tutto.' },
+  { lane: '808', title: 'Ascolto cosa c’è sotto', text: 'Capisco cosa ti piace davvero: il rimbalzo, il buio, quanto deve pesare il basso.' },
+  { lane: 'Hats', title: 'Costruisco da zero', text: 'Il beat nasce in studio, pensato sulla tua voce. Non esce da un catalogo.' },
+  { lane: 'Melodia', title: 'Lo senti, lo sistemiamo', text: 'Mi dici cosa cambiare. Quando suona come lo avevi in testa, è tuo.' },
+];
+// clip layout of the fake arrangement: [lane, start, length] in 16ths of the timeline
+const clips: [number, number, number][] = [
+  [0, 0, 4], [0, 4, 4], [0, 8, 4], [0, 12, 4],
+  [1, 2, 6], [1, 9, 7],
+  [2, 4, 3], [2, 8, 4], [2, 12, 4],
+  [3, 7, 5], [3, 12, 4],
+];
+const manifesto = 'Non ti serve sapere il BPM. Non ti serve la tonalità. Mi serve sapere come vuoi sentirti quando parte il pezzo in macchina, alle due di notte, col volume troppo alto.';
+
+const schema = [{
+  '@type': 'ItemList',
+  name: 'Beat di TAIMA',
+  itemListElement: beats.map((b, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    item: { '@type': 'MusicRecording', name: b.title, genre: b.tag, byArtist: { '@id': new URL('/#taima', Astro.site).href } },
+  })),
+}];
+---
+<Base
+  title="TAIMA — Producer trap e rap a Parma | Beat su commissione"
+  description="TAIMA, producer e beatmaker di Parma: beat trap, rap e hip-hop su commissione costruiti da zero sulla tua voce. Ascolta i beat e scrivi il tuo brief in 5 minuti."
+  schema={schema}
+  bodyClass="home"
+>
+  <CountIn />
+
+  <!-- HERO ----------------------------------------------------------- -->
+  <section class="hero" data-kick aria-labelledby="hero-title">
+    <div class="hero__bg" aria-hidden="true">
+      <Picture src={room} formats={['avif', 'webp']} widths={[640, 960, 1400, 2000]} sizes="100vw" alt="" loading="eager" fetchpriority="high" quality={62} />
+    </div>
+    <div class="hero__meta wrap mono">
+      <p>{SITE.role}<br />{SITE.city}, {SITE.region}</p>
+      <p class="hero__meta-r">Trap · Rap · Hip-hop<br />{SITE.yearsActive} anni in studio</p>
+    </div>
+    <h1 id="hero-title" class="hero__title">
+      <span class="sr-only">TAIMA</span>
+      <span class="hero__name display" aria-hidden="true">
+        {'TAIMA'.split('').map((c) => <span>{c}</span>)}
+      </span>
+      <span class="hero__sub">Producer trap e rap a Parma, beat su commissione</span>
+    </h1>
+    <div class="hero__foot wrap">
+      <p class="lead hero__lead">Il tempo ha un nome. Il tuo beat lo costruisco da zero, su di te.</p>
+      <div class="hero__ctas">
+        <button class="btn" type="button" data-hero-play>
+          <span class="play-ico" aria-hidden="true"></span><span data-hero-play-label>Accendi lo studio</span>
+        </button>
+        <a class="btn btn--rec" href="/commissiona"><span class="rec-dot" aria-hidden="true"></span>Commissiona il tuo beat</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANIFESTO ------------------------------------------------------ -->
+  <section class="manifesto section wrap" aria-label="Come lavoro">
+    <p class="manifesto__text" data-manifesto>
+      {manifesto.split(' ').map((w) => <span>{w} </span>)}
+    </p>
+  </section>
+
+  <!-- ARRANGEMENT (pinned, scroll = playhead, audio = filter sweep) --- -->
+  <section class="arr" aria-labelledby="arr-title" data-arr>
+    <div class="arr__pin">
+      <header class="arr__head wrap">
+        <p class="mono muted">Come nasce un beat su misura</p>
+        <h2 id="arr-title" class="h2">Quattro tracce.<br />Un pezzo tuo.</h2>
+      </header>
+      <div class="arr__body wrap">
+        <div class="arr__grid" aria-hidden="true">
+          <div class="arr__ruler mono">
+            {Array.from({ length: 4 }, (_, i) => <span>{i + 1}</span>)}
+          </div>
+          {steps.map((s, lane) => (
+            <div class="arr__lane">
+              <span class="arr__lane-name mono">{s.lane}</span>
+              <div class="arr__track">
+                {clips.filter((c) => c[0] === lane).map(([, start, len]) => (
+                  <i class="arr__clip" data-start={start / 16} data-len={len / 16} />
+                ))}
+              </div>
+            </div>
+          ))}
+          <div class="arr__playhead" data-playhead></div>
+        </div>
+        <ol class="arr__steps">
+          {steps.map((s, i) => (
+            <li class="arr__step" data-step={i}>
+              <p class="mono led">{String(i + 1).padStart(2, '0')} · {s.lane}</p>
+              <h3>{s.title}</h3>
+              <p class="muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p class="arr__hint wrap mono muted" data-arr-hint>
+        <span class="no-audio">Accendi l’audio e scorri: senti il filtro che si apre.</span>
+        <span class="with-audio">Filtro: <output data-cutoff>180 Hz</output></span>
+      </p>
+    </div>
+  </section>
+
+  <!-- BEATS ---------------------------------------------------------- -->
+  <section id="beat" class="beats section" aria-labelledby="beats-title" data-kick>
+    <header class="beats__head wrap">
+      <h2 id="beats-title" class="h2" data-reveal>Dal banco.</h2>
+      <p class="lead muted" data-reveal>Cinque beat usciti da questo studio. Se uno ti somiglia, parti da lì.</p>
+    </header>
+    <ol class="beats__list">
+      {beats.map((b, i) => (
+        <li class="beat" data-beat={b.slug} data-reveal>
+          <span class="beat__n mono">{String(i + 1).padStart(2, '0')}</span>
+          <button class="beat__play" type="button" data-play={b.slug} aria-pressed="false">
+            <span class="beat__title">{b.title}</span>
+            <span class="sr-only" data-play-label>Ascolta {b.title}</span>
+          </button>
+          <div class="beat__info">
+            <p class="mono led">{b.tag}</p>
+            <p class="beat__line">{b.line}</p>
+          </div>
+          <Waveform peaks={b.peaks} class="beat__wave" />
+          <a class="beat__cta mono" href={`/commissiona?ref=${b.slug}`}>Voglio qualcosa così <span aria-hidden="true">→</span></a>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- STORY: timer -> taima ------------------------------------------ -->
+  <section class="story" aria-labelledby="story-title" data-story data-header="light">
+    <div class="story__pin wrap">
+      <p class="mono muted">Da dove viene il nome</p>
+      <h2 id="story-title" class="story__word display" data-story-word aria-label="Timer, taimer, taima">TIMER</h2>
+      <p class="lead story__text">
+        Una sera, chi stava registrando al microfono chiede «il timer». Intendeva il metronomo. Siamo scoppiati a ridere e la parola ha cominciato a storpiarsi: <em>timer, taimer, taima</em>. È rimasto il nome.
+      </p>
+      <a class="btn story__cta" href="/chi-sono">Leggi la storia</a>
+    </div>
+  </section>
+
+  <!-- STUDIO --------------------------------------------------------- -->
+  <section class="studio section" aria-labelledby="studio-title">
+    <div class="studio__head wrap">
+      <h2 id="studio-title" class="h2" data-reveal>Prima era<br />un garage.</h2>
+      <p class="lead muted" data-reveal>L’ho costruito da solo: pannelli, luci, scrivania, microfono. Ogni beat di questa pagina è uscito da qui.</p>
+    </div>
+    <div class="studio__strip wrap">
+      <figure class="studio__fig studio__fig--a" data-reveal>
+        <div class="studio__frame"><Picture src={daw} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(max-width: 720px) 90vw, 46vw" alt="Lo schermo dello studio con un arrangiamento aperto: tracce di 808, hi-hat e voce" quality={64} data-parallax /></div>
+        <figcaption class="mono muted">01 — Dove nasce il beat</figcaption>
+      </figure>
+      <figure class="studio__fig studio__fig--b" data-reveal>
+        <div class="studio__frame"><Picture src={desk} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(max-width: 720px) 90vw, 30vw" alt="Scheda audio Focusrite, cuffie Beyerdynamic DT 770 e cavi sulla scrivania dello studio" quality={64} data-parallax /></div>
+        <figcaption class="mono muted">02 — Il banco</figcaption>
+      </figure>
+      <figure class="studio__fig studio__fig--c" data-reveal>
+        <div class="studio__frame"><Picture src={room} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(max-width: 720px) 90vw, 26vw" alt="La stanza dello studio di TAIMA a Parma, pannelli fonoassorbenti e luci LED blu" quality={64} data-parallax /></div>
+        <figcaption class="mono muted">03 — La stanza</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- TAP TEMPO ------------------------------------------------------ -->
+  <section class="tap section wrap" aria-labelledby="tap-title">
+    <div class="tap__copy">
+      <h2 id="tap-title" class="h2" data-reveal>Il tuo pezzo ha già un tempo.<br /><span class="led">Battilo.</span></h2>
+      <p class="lead muted" data-reveal>Tocca il pad a ritmo con la canzone che hai in testa. Il BPM lo calcolo io e lo metto nel tuo brief.</p>
+    </div>
+    <div class="tap__pad-wrap">
+      <button class="tap__pad" type="button" data-tap aria-describedby="tap-out">
+        <span class="tap__bpm" data-tap-bpm>000</span>
+        <span class="mono">Batti qui</span>
+      </button>
+      <p id="tap-out" class="mono muted tap__out" aria-live="polite" data-tap-out>Almeno 4 colpi</p>
+      <a class="btn btn--rec tap__go" href="/commissiona" data-tap-go><span class="rec-dot" aria-hidden="true"></span>Porta il tempo nel brief</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/home';
+</script>
+
+<style>
+  /* ---------------- hero */
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding-top: 5.5rem;
+    padding-bottom: 2rem;
+    overflow: clip;
+    isolation: isolate;
+  }
+  .hero__bg { position: absolute; inset: 0; z-index: -1; }
+  .hero__bg :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0.55; transform: scale(calc(1.06 + var(--kick) * 0.015)); }
+  .hero__bg::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgb(11 11 13 / 0.35) 0%, rgb(11 11 13 / 0.1) 40%, var(--asfalto) 100%);
+  }
+  .hero__meta { display: flex; justify-content: space-between; gap: 1rem; }
+  .hero__meta p { margin: 0; }
+  .hero__meta-r { text-align: right; }
+  .hero__title { margin: 0; align-self: center; display: grid; justify-items: center; }
+  .hero__name {
+    display: flex;
+    justify-content: center;
+    font-size: clamp(5rem, 25.5vw, 30rem);
+    line-height: 0.78;
+    letter-spacing: -0.035em;
+    contain: layout;
+  }
+  .hero__name > span {
+    display: inline-block;
+    font-stretch: calc(125% - var(--kick) * var(--k, 30%));
+    transform: scaleY(calc(1 + var(--kick) * 0.05));
+    transform-origin: 50% 100%;
+  }
+  .hero__name > span:nth-child(1) { --k: 26%; }
+  .hero__name > span:nth-child(2) { --k: 38%; }
+  .hero__name > span:nth-child(3) { --k: 48%; color: var(--rec); }
+  .hero__name > span:nth-child(4) { --k: 38%; }
+  .hero__name > span:nth-child(5) { --k: 26%; }
+  .hero__sub {
+    font-family: var(--mono);
+    font-size: clamp(0.7rem, 0.6rem + 0.35vw, 0.95rem);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 1.2rem;
+    color: var(--gesso);
+  }
+  .hero__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; }
+  .hero__lead { margin: 0; }
+  .hero__ctas { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .play-ico { width: 0; height: 0; border-left: 0.6rem solid currentColor; border-block: 0.38rem solid transparent; }
+  :global(.audio-on) .play-ico { width: 0.6rem; height: 0.75rem; border: 0; border-inline: 0.2rem solid currentColor; }
+
+  /* ---------------- manifesto */
+  .manifesto__text {
+    font-size: clamp(1.9rem, 1rem + 3.6vw, 5rem);
+    line-height: 1.04;
+    font-weight: 750;
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+    margin: 0;
+    max-width: 22ch;
+    text-wrap: pretty;
+  }
+  .manifesto__text span { color: rgb(237 234 227 / 0.42); transition: color 0.2s linear; }
+  .manifesto__text span.on { color: var(--gesso); }
+  @media (prefers-reduced-motion: reduce) { .manifesto__text span { color: var(--gesso); } }
+
+  /* ---------------- arrangement */
+  .arr { position: relative; }
+  .arr__pin { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; padding-block: 5.5rem 1.5rem; gap: 2rem; }
+  .arr__head { display: grid; gap: 1rem; }
+  .arr__head p { margin: 0; }
+  .arr__body { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+  .arr__grid { position: relative; border: 1px solid var(--line); background: var(--asfalto-2); }
+  .arr__ruler { display: grid; grid-template-columns: repeat(4, 1fr); margin-left: 5.5rem; border-bottom: 1px solid var(--line); }
+  .arr__ruler span { padding: 0.35rem 0.5rem; border-left: 1px solid var(--line); color: var(--cemento); }
+  .arr__lane { display: grid; grid-template-columns: 5.5rem 1fr; border-bottom: 1px solid var(--line); height: clamp(3.2rem, 8vh, 5rem); }
+  .arr__lane:last-of-type { border-bottom: 0; }
+  .arr__lane-name { display: flex; align-items: center; padding-inline: 0.75rem; border-right: 1px solid var(--line); color: var(--cemento); }
+  .arr__track {
+    position: relative;
+    background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: calc(100% / 16) 100%;
+  }
+  .arr__clip {
+    position: absolute; top: 14%; bottom: 14%;
+    background: var(--led);
+    border-left: 2px solid var(--led-tint);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+  .arr__playhead { position: absolute; top: 0; bottom: 0; left: 5.5rem; width: 2px; background: var(--rec); box-shadow: 0 0 18px var(--rec); }
+  .arr__steps { list-style: none; margin: 0; padding: 0; display: grid; }
+  .arr__step { grid-area: 1 / 1; opacity: 0; visibility: hidden; }
+  .arr__step:first-child { opacity: 1; visibility: visible; }
+  .arr__step h3 { font-size: clamp(1.8rem, 1.1rem + 2.2vw, 3.4rem); line-height: 0.95; font-weight: 850; font-stretch: 110%; text-transform: uppercase; margin: 0.6rem 0 1rem; letter-spacing: -0.02em; }
+  .arr__step p { margin: 0; }
+  .arr__step .muted { max-width: 32ch; font-size: 1.1rem; }
+  .arr__hint { margin: 0; }
+  .arr__hint .with-audio { display: none; }
+  :global(.audio-on) .arr__hint .with-audio { display: inline; }
+  :global(.audio-on) .arr__hint .no-audio { display: none; }
+
+  /* ---------------- beats */
+  .beats__head { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 2rem; margin-bottom: clamp(2.5rem, 6vh, 5rem); }
+  .beats__head .lead { margin: 0; }
+  .beats__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .beat {
+    --p: 0;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) auto;
+    align-items: center;
+    gap: clamp(1rem, 2.5vw, 2.5rem);
+    padding: clamp(1rem, 2.6vh, 1.8rem) var(--pad);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    isolation: isolate;
+  }
+  .beat::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; background: var(--led);
+    transform: scaleY(0); transform-origin: 50% 100%;
+    transition: transform 0.5s var(--ease-out);
+  }
+  .beat.is-playing::before { transform: scaleY(1); }
+  .beat.is-playing .led { color: var(--gesso); }
+  .beat__n { color: var(--cemento); }
+  .beat__play {
+    background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .beat__title {
+    font-size: clamp(2.2rem, 0.9rem + 3.6vw, 4.6rem);
+    line-height: 0.9;
+    font-weight: 900;
+    font-stretch: 118%;
+    text-transform: uppercase;
+    letter-spacing: -0.03em;
+    transition: font-stretch 0.5s var(--ease-out), color 0.3s;
+  }
+  @media (hover: hover) {
+    .beat:hover .beat__title { font-stretch: 75%; }
+    .beat:hover .beat__n { color: var(--rec); }
+  }
+  .beat.is-playing .beat__title { font-stretch: calc(110% - var(--kick, 0) * 35%); }
+  .beat__info p { margin: 0; }
+  .beat__line { margin-top: 0.3rem !important; font-size: 0.98rem; color: var(--gesso); max-width: 28ch; }
+  .beat__cta { text-decoration: none; white-space: nowrap; padding: 0.75rem 0; border-bottom: 1px solid currentColor; }
+  .beat__cta:hover { color: var(--rec); }
+  .beat.is-playing .beat__cta:hover { color: var(--asfalto); }
+
+  /* ---------------- story */
+  .story { position: relative; background: var(--gesso); color: var(--asfalto); }
+  .story__pin { min-height: 100svh; display: grid; align-content: center; gap: 2rem; padding-block: 6rem; }
+  .story__pin > p.mono { margin: 0; color: #55524c; }
+  .story__word { font-size: clamp(4.5rem, 21vw, 24rem); line-height: 0.8; font-stretch: 125%; white-space: nowrap; }
+  .story__word.is-final { color: var(--rec); }
+  .story__text { margin: 0; max-width: 40ch; }
+  .story__text em { font-style: normal; font-family: var(--mono); font-size: 0.85em; }
+  .story__cta { justify-self: start; border-color: var(--asfalto); color: var(--asfalto); }
+  .story__cta::before { background: var(--asfalto); }
+  @media (hover: hover) { .story__cta:hover { color: var(--gesso); } }
+
+  /* ---------------- studio */
+  .studio__head { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: end; margin-bottom: clamp(2.5rem, 7vh, 5rem); }
+  .studio__head .lead { margin: 0; }
+  .studio__strip { display: grid; grid-template-columns: 46fr 30fr 24fr; gap: clamp(0.75rem, 1.6vw, 1.5rem); align-items: start; }
+  .studio__fig { margin: 0; }
+  .studio__fig--b { margin-top: 18vh; }
+  .studio__fig--c { margin-top: 6vh; }
+  .studio__frame { overflow: hidden; background: var(--led-deep); }
+  .studio__frame :global(img) { width: 100%; height: 100%; object-fit: cover; transform: scale(1.18); }
+  .studio__fig--a .studio__frame { aspect-ratio: 4 / 3.4; }
+  .studio__fig--b .studio__frame { aspect-ratio: 3 / 4; }
+  .studio__fig--c .studio__frame { aspect-ratio: 3 / 4.6; }
+  .studio__fig figcaption { margin-top: 0.75rem; }
+
+  /* ---------------- tap */
+  .tap { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; border-top: 1px solid var(--line); }
+  .tap__copy .lead { margin-top: 1.5rem; }
+  .tap__pad-wrap { display: grid; justify-items: center; gap: 1rem; }
+  .tap__pad {
+    width: min(100%, 22rem); aspect-ratio: 1;
+    display: grid; place-content: center; gap: 0.5rem; text-align: center;
+    background: var(--asfalto-2);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.3s;
+  }
+  .tap__bpm:not(.is-set) { color: rgb(237 234 227 / 0.45); }
+  .tap__bpm { font-size: clamp(4rem, 10vw, 7.5rem); font-weight: 900; font-stretch: 125%; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tap__out { margin: 0; min-height: 1.5em; }
+
+  /* ---------------- responsive */
+  @media (max-width: 900px) {
+    .arr__body { grid-template-columns: 1fr; }
+    .beat { grid-template-columns: 2.2rem 1fr; grid-template-areas: 'n play' '. info' '. wave' '. cta'; row-gap: 0.75rem; }
+    .beat__n { grid-area: n; } .beat__play { grid-area: play; } .beat__info { grid-area: info; } .beat :global(.beat__wave) { grid-area: wave; } .beat__cta { grid-area: cta; justify-self: start; }
+    .beats__head, .studio__head, .tap { grid-template-columns: 1fr; }
+    .studio__strip { grid-template-columns: 1fr 1fr; }
+    .studio__fig--a { grid-column: 1 / -1; }
+    .studio__fig--b, .studio__fig--c { margin-top: 0; }
+    .hero__foot { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 520px) {
+    .hero__meta { font-size: 0.62rem; }
+    .arr__lane-name, .arr__ruler { font-size: 0.6rem; }
+    .arr__lane { grid-template-columns: 3.6rem 1fr; }
+    .arr__ruler { margin-left: 3.6rem; }
+    .arr__playhead { left: 3.6rem; }
+  }
+</style>

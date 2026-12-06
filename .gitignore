@@ -1,0 +1,10 @@
+# raw material: unreleased beats and original photos never go in git
+_materiali/
+node_modules/
+dist/
+.astro/
+.wrangler/
+.env
+.env.*
+.dev.vars
+og-tmp.png

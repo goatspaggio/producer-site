@@ -1,0 +1,193 @@
+@import '@fontsource-variable/mona-sans/wdth.css';
+@import '@fontsource-variable/martian-mono/wdth.css';
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  /* palette "Garage LED": sampled from the studio photos (LED avg rgb 29 8 177, Focusrite red) */
+  --asfalto: #0b0b0d;
+  --asfalto-2: #141418;
+  --gesso: #edeae3;
+  --cemento: #8f8c85;
+  --led: #2410e6;
+  --led-deep: #1d08b1;
+  --led-tint: #9c8fff;
+  --rec: #ff3b21;
+  --line: rgb(237 234 227 / 0.14);
+
+  --display: 'Mona Sans Variable', 'Arial Narrow', sans-serif;
+  --mono: 'Martian Mono Variable', ui-monospace, monospace;
+
+  --pad: clamp(1rem, 3.2vw, 2.75rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* 0..1, written by the audio engine on every kick (or by the silent metronome) */
+  --kick: 0;
+
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------- base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body {
+  margin: 0;
+  background: var(--asfalto);
+  color: var(--gesso);
+  font-family: var(--display);
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+  line-height: 1.5;
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img, svg, video { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
+::selection { background: var(--led); color: var(--gesso); }
+:focus-visible { outline: 2px solid var(--rec); outline-offset: 3px; }
+
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 280ms var(--ease-in-out) both vt-out; }
+::view-transition-new(root) { animation: 420ms var(--ease-out) both vt-in; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-2vh); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(3vh); } }
+
+/* film grain over everything: the photos are noisy iPhone night shots, the UI matches them */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -50%;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.6s steps(3) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-3%, 2%); }
+  66% { transform: translate(2%, -3%); }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.skip {
+  position: fixed; left: var(--pad); top: -4rem; z-index: 200;
+  background: var(--rec); color: var(--asfalto); padding: 0.6rem 1rem; font-family: var(--mono); font-size: 0.75rem;
+}
+.skip:focus { top: 1rem; }
+
+/* ------------------------------------------------------------- type system */
+.mono {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.display {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.h2 {
+  font-family: var(--display);
+  font-weight: 850;
+  font-stretch: 112%;
+  font-size: clamp(2.4rem, 1.2rem + 5.4vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  margin: 0;
+  text-wrap: balance;
+}
+.lead {
+  font-size: clamp(1.15rem, 0.95rem + 0.9vw, 1.65rem);
+  line-height: 1.32;
+  font-weight: 450;
+  font-stretch: 92%;
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+.muted { color: var(--cemento); }
+.led { color: var(--led-tint); }
+
+/* --------------------------------------------------------------- controls */
+.btn {
+  --h: 3.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--h);
+  padding: 0 1.35rem;
+  border: 1px solid var(--gesso);
+  border-radius: 0;
+  background: transparent;
+  color: var(--gesso);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 0.35s var(--ease-out), border-color 0.35s var(--ease-out);
+}
+.btn::before {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  background: var(--gesso);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.45s var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover { color: var(--asfalto); }
+  .btn:hover::before { transform: scaleY(1); }
+}
+.btn:active { transform: translateY(1px); }
+.btn--rec { background: var(--rec); border-color: var(--rec); color: var(--asfalto); }
+.btn--rec::before { background: var(--gesso); }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+.rec-dot {
+  width: 0.55rem; height: 0.55rem; border-radius: 50%;
+  background: currentColor; flex: none;
+  animation: rec 1.2s steps(2, jump-none) infinite;
+}
+@keyframes rec { 50% { opacity: 0.15; } }
+
+/* ----------------------------------------------------------------- layout */
+.wrap { padding-inline: var(--pad); }
+.section { padding-block: clamp(5rem, 14vh, 11rem); position: relative; }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+/* -------------------------------------------------------- reveal helpers */
+.js [data-reveal] { opacity: 0; transform: translateY(2rem); }
+.js [data-reveal].is-in {
+  opacity: 1; transform: none;
+  transition: opacity 0.9s var(--ease-out), transform 1.1s var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  .js [data-reveal] { opacity: 1; transform: none; }
+  body::after { animation: none; }
+}
+
+@media print {
+  body::after, .site-header, .site-footer, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+}

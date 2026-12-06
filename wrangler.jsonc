@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers config. The Astro adapter merges its own settings (entry point, static assets) on build.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "taima",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true }
+  // Secrets are NOT stored here. Set them with:
+  //   npx wrangler secret put STRIPE_SECRET_KEY
+  //   npx wrangler secret put STRIPE_WEBHOOK_SECRET
+}

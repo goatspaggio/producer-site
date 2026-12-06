@@ -1,0 +1,21 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { SITE } from '../data/site';
+---
+<Legal title="Privacy" description="Come TAIMA tratta i dati personali raccolti dal sito: brief, email, pagamenti Stripe. Niente cookie di tracciamento.">
+  <p class="draft mono">Bozza da completare con i dati del titolare e far verificare da un professionista prima della pubblicazione.</p>
+  <h2>Chi tratta i dati</h2>
+  <p>Titolare del trattamento: <strong>[Nome e cognome]</strong>, in arte TAIMA, {SITE.city}. Contatto: <strong>[email]</strong> o Instagram <a href={SITE.instagramUrl}>@{SITE.instagram}</a>.</p>
+  <h2>Quali dati e perché</h2>
+  <ul>
+    <li><strong>Brief della commissione</strong> (nome d’arte, email, Instagram facoltativo, riferimenti e note): servono per realizzare il beat che hai chiesto (esecuzione di un contratto, art. 6.1.b GDPR).</li>
+    <li><strong>Pagamento</strong>: avviene su Stripe. Questo sito non vede né conserva i dati della carta. Stripe tratta i dati come titolare autonomo per le proprie finalità (antifrode, obblighi di legge): <a href="https://stripe.com/it/privacy" rel="noopener">privacy di Stripe</a>.</li>
+    <li><strong>Dati tecnici</strong> (indirizzo IP nei log del server e dell’hosting): servono per la sicurezza del sito (legittimo interesse).</li>
+  </ul>
+  <h2>Cookie</h2>
+  <p>Questo sito non usa cookie di profilazione o di statistica. Il player YouTube dei riferimenti si carica solo se lo avvii tu, in modalità privacy avanzata (youtube-nocookie.com).</p>
+  <h2>Per quanto tempo</h2>
+  <p>I dati della commissione sono conservati per il tempo necessario al lavoro e agli obblighi fiscali (fino a 10 anni per i documenti contabili).</p>
+  <h2>I tuoi diritti</h2>
+  <p>Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opporti al trattamento scrivendo al contatto qui sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali.</p>
+</Legal>

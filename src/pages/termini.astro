@@ -1,0 +1,20 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { SITE, DEPOSIT } from '../data/site';
+const deposit = (DEPOSIT.amountCents / 100).toFixed(0);
+---
+<Legal title="Termini di vendita" description="Condizioni per commissionare un beat a TAIMA: acconto, consegna, revisioni, diritti d'uso.">
+  <p class="draft mono">Bozza da completare (prezzi, licenze, dati fiscali) e far verificare da un professionista prima della pubblicazione.</p>
+  <h2>Il servizio</h2>
+  <p>TAIMA realizza beat su commissione partendo dal brief che invii dal sito. Il prezzo finale si concorda dopo aver letto il brief.</p>
+  <h2>Acconto</h2>
+  <p>Per avviare il lavoro si versa un acconto di {deposit} € tramite Stripe. <strong>[Da definire: se l’acconto viene scalato dal prezzo finale e cosa succede se il lavoro non parte.]</strong></p>
+  <h2>Revisioni e consegna</h2>
+  <p><strong>[Da definire: numero di revisioni incluse, tempi di consegna, formati consegnati (MP3, WAV, tracce separate).]</strong></p>
+  <h2>Diritti d’uso</h2>
+  <p><strong>[Da definire: licenza concessa (esclusiva o non esclusiva), crediti «prod. TAIMA», ripartizione di eventuali proventi.]</strong></p>
+  <h2>Recesso</h2>
+  <p>Trattandosi di un contenuto realizzato su misura secondo le indicazioni del cliente, il diritto di recesso può essere escluso ai sensi dell’art. 59 del Codice del Consumo. <strong>[Da verificare con un professionista.]</strong></p>
+  <h2>Contatti</h2>
+  <p>Instagram <a href={SITE.instagramUrl}>@{SITE.instagram}</a> · <strong>[email]</strong> · <strong>[dati fiscali]</strong></p>
+</Legal>

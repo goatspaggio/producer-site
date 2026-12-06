@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site';
+import { stripe } from '../lib/stripe';
+
+export const prerender = false;
+
+const id = Astro.url.searchParams.get('session_id') ?? '';
+let state: 'paid' | 'pending' | 'unknown' = 'unknown';
+let artist = '';
+let brief = '';
+const s = stripe();
+if (s && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) {
+  try {
+    const session = await s.checkout.sessions.retrieve(id);
+    state = session.payment_status === 'paid' ? 'paid' : session.status === 'complete' ? 'pending' : 'unknown';
+    artist = session.metadata?.artist ?? '';
+    brief = session.metadata?.brief ?? '';
+  } catch { state = 'unknown'; }
+}
+Astro.response.headers.set('cache-control', 'no-store');
+---
+<Base title="Grazie" description="Conferma della commissione." noindex>
+  <section class="thanks wrap">
+    {state === 'paid' && (
+      <>
+        <p class="mono led">Acconto ricevuto · brief {brief}</p>
+        <h1 class="h2">Sei in<br />studio{artist && `, ${artist}`}.</h1>
+        <p class="lead muted">Ho il tuo brief. Ti scrivo per confermare l’idea e poi si parte. Stripe ti ha mandato la ricevuta via email.</p>
+      </>
+    )}
+    {state === 'pending' && (
+      <>
+        <p class="mono led">Pagamento in elaborazione</p>
+        <h1 class="h2">Quasi<br />fatto.</h1>
+        <p class="lead muted">Il pagamento è in verifica. Appena arriva la conferma, Stripe ti manda la ricevuta via email.</p>
+      </>
+    )}
+    {state === 'unknown' && (
+      <>
+        <p class="mono led">Nessun pagamento trovato</p>
+        <h1 class="h2">Qualcosa<br />non torna.</h1>
+        <p class="lead muted">Non trovo questo pagamento. Se ti è stato addebitato qualcosa, scrivimi su Instagram e controllo subito.</p>
+      </>
+    )}
+    <div class="thanks__ctas">
+      <a class="btn" href="/">Torna alla home</a>
+      <a class="btn" href={SITE.instagramDm} rel="noopener" target="_blank">Scrivimi su Instagram</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .thanks { min-height: 80svh; display: grid; align-content: center; gap: 1.4rem; padding-top: 7rem; padding-bottom: 4rem; }
+  .thanks p { margin: 0; }
+  .thanks__ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+</style>

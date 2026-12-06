@@ -1,0 +1,320 @@
+---
+import Base from '../layouts/Base.astro';
+import { beats } from '../data/beats';
+import { SITE, DEPOSIT } from '../data/site';
+import { MOODS as moods, USES as uses } from '../data/brief';
+
+const deposit = new Intl.NumberFormat('it-IT', { style: 'currency', currency: DEPOSIT.currency.toUpperCase(), maximumFractionDigits: 0 }).format(DEPOSIT.amountCents / 100);
+const searches = [
+  ...new Set([...beats.flatMap((b) => b.vibe), 'Trap italiana', 'Rage', 'Drill', 'Boom bap']),
+].map((q) => ({ label: `${q} type beat`, href: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${q} type beat`)}` }));
+
+const faq = [
+  { q: 'Devo sapere BPM e tonalità?', a: 'No. Se vuoi puoi battere il tempo col pad, ma basta raccontarmi come ti vuoi sentire e mandarmi un riferimento.' },
+  { q: 'Cosa succede dopo che invio il brief?', a: 'Ti scrivo per confermare l’idea, poi costruisco il beat da zero. Lo ascolti, mi dici cosa cambiare, e lo sistemiamo insieme.' },
+  { q: 'Il pagamento è sicuro?', a: 'Paghi su Stripe, la stessa piattaforma usata da milioni di negozi online. I dati della carta non passano mai da questo sito.' },
+  { q: 'Posso mandarlo senza pagare?', a: 'Sì: scarica il brief in PDF o mandamelo su Instagram, e ne parliamo prima.' },
+];
+const schema = [{
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}];
+---
+<Base
+  title="Commissiona un beat trap o rap su misura"
+  description="Scrivi il brief del tuo beat in 5 minuti: riferimenti YouTube, mood, tempo e uso. TAIMA, producer a Parma, lo costruisce da zero sulla tua voce. Acconto sicuro con Stripe."
+  schema={schema}
+  bodyClass="page-brief"
+>
+  <section class="intro wrap">
+    <p class="mono led">Brief builder · 5 minuti</p>
+    <h1 class="h2">Commissiona<br />il tuo beat.</h1>
+    <p class="lead muted">Alla fine hai un brief che qualsiasi producer capirebbe. Ma lo mandi a me.</p>
+    <noscript><p class="lead">Questa pagina ha bisogno di JavaScript. In alternativa scrivimi su <a href={SITE.instagramDm}>Instagram @{SITE.instagram}</a>.</p></noscript>
+  </section>
+
+  <div class="builder wrap">
+    <form class="form" id="brief" novalidate data-brief>
+      <!-- 01 -->
+      <fieldset class="step">
+        <legend><span class="mono led">01</span> Da dove partiamo?</legend>
+        <p class="hint">Scegli un mio beat che ti somiglia, oppure incolla fino a 3 link YouTube di pezzi o type beat che ti piacciono.</p>
+        <div class="refbeats" role="radiogroup" aria-label="Un mio beat come riferimento">
+          <label class="chip chip--beat"><input type="radio" name="beatRef" value="" checked /><span>Nessuno</span></label>
+          {beats.map((b) => (
+            <label class="chip chip--beat">
+              <input type="radio" name="beatRef" value={b.slug} />
+              <span>{b.title} <small class="mono">{b.tag}</small></span>
+            </label>
+          ))}
+        </div>
+        <div class="yt">
+          <label for="yt-input" class="mono">Link YouTube</label>
+          <div class="yt__row">
+            <input id="yt-input" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" data-yt-input />
+            <button class="btn" type="button" data-yt-add>Aggiungi</button>
+          </div>
+          <p class="mono err" data-yt-err aria-live="polite"></p>
+          <ul class="yt__list" data-yt-list></ul>
+        </div>
+        <details class="ideas">
+          <summary class="mono">Non hai un riferimento? Spunti da cercare</summary>
+          <ul>
+            {searches.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer">{s.label} <span aria-hidden="true">↗</span></a></li>)}
+          </ul>
+        </details>
+      </fieldset>
+
+      <!-- 02 -->
+      <fieldset class="step">
+        <legend><span class="mono led">02</span> Come ti vuoi sentire?</legend>
+        <p class="hint">Scegline fino a 3.</p>
+        <div class="chips" data-moods>
+          {moods.map((m) => <label class="chip"><input type="checkbox" name="mood" value={m} /><span>{m}</span></label>)}
+        </div>
+        <div class="sliders">
+          <label class="slider">
+            <span class="mono">Energia</span>
+            <input type="range" name="energy" min="0" max="10" value="6" />
+            <span class="slider__ends mono muted"><span>Calmo</span><span>Esplosivo</span></span>
+          </label>
+          <label class="slider">
+            <span class="mono">Luce</span>
+            <input type="range" name="light" min="0" max="10" value="3" />
+            <span class="slider__ends mono muted"><span>Buio</span><span>Luminoso</span></span>
+          </label>
+        </div>
+        <label class="field">
+          <span class="mono">Raccontamelo come lo diresti a un amico</span>
+          <textarea name="story" rows="3" maxlength="400" placeholder="Tipo: triste ma che spacca, da ascoltare in macchina di notte"></textarea>
+        </label>
+      </fieldset>
+
+      <!-- 03 -->
+      <fieldset class="step">
+        <legend><span class="mono led">03</span> Il tempo <small class="mono muted">(facoltativo)</small></legend>
+        <p class="hint">Non serve saperlo. Se ce l’hai in testa, battilo qui.</p>
+        <div class="minitap">
+          <button class="minitap__pad" type="button" data-tap>
+            <span data-tap-bpm>—</span><small class="mono">Batti</small>
+          </button>
+          <div>
+            <p class="mono" aria-live="polite" data-tap-out>Decidi tu</p>
+            <button class="mono linkish" type="button" data-tap-reset>Azzera, decidi tu</button>
+          </div>
+          <input type="hidden" name="bpm" value="" data-tap-value />
+        </div>
+      </fieldset>
+
+      <!-- 04 -->
+      <fieldset class="step">
+        <legend><span class="mono led">04</span> A cosa serve?</legend>
+        <div class="chips">
+          {uses.map((u, i) => <label class="chip"><input type="radio" name="use" value={u} checked={i === 0} /><span>{u}</span></label>)}
+        </div>
+        <label class="field">
+          <span class="mono">Per quando ti serve? <small class="muted">(facoltativo)</small></span>
+          <input type="date" name="deadline" data-deadline />
+        </label>
+      </fieldset>
+
+      <!-- 05 -->
+      <fieldset class="step">
+        <legend><span class="mono led">05</span> Chi sei</legend>
+        <div class="row2">
+          <label class="field">
+            <span class="mono">Nome d’arte *</span>
+            <input name="artist" required maxlength="60" autocomplete="nickname" />
+          </label>
+          <label class="field">
+            <span class="mono">Email *</span>
+            <input name="email" type="email" required maxlength="120" autocomplete="email" />
+          </label>
+        </div>
+        <label class="field">
+          <span class="mono">Instagram <small class="muted">(facoltativo)</small></span>
+          <input name="instagram" maxlength="40" placeholder="@iltuonome" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span class="mono">Altro da dirmi? <small class="muted">(facoltativo)</small></span>
+          <textarea name="notes" rows="3" maxlength="500"></textarea>
+        </label>
+        <label class="consent">
+          <input type="checkbox" name="consent" required />
+          <span>Ho letto la <a href="/privacy" target="_blank">privacy</a> e i <a href="/termini" target="_blank">termini di vendita</a>.</span>
+        </label>
+        <!-- honeypot: humans never see or fill it -->
+        <label class="hp" aria-hidden="true">Sito web <input name="website" tabindex="-1" autocomplete="off" /></label>
+      </fieldset>
+    </form>
+
+    <aside class="sheet" aria-labelledby="sheet-title">
+      <div class="sheet__inner">
+        <header class="sheet__head">
+          <p class="mono">Track sheet</p>
+          <p class="mono" data-sheet-id>T-0000</p>
+        </header>
+        <h2 id="sheet-title" class="sheet__title" data-sheet-artist>Il tuo beat</h2>
+        <dl class="sheet__rows">
+          <div><dt class="mono">Riferimento</dt><dd data-sheet="ref">—</dd></div>
+          <div><dt class="mono">Mood</dt><dd data-sheet="mood">—</dd></div>
+          <div><dt class="mono">Energia / Luce</dt><dd data-sheet="feel">—</dd></div>
+          <div><dt class="mono">Tempo</dt><dd data-sheet="bpm">Decidi tu</dd></div>
+          <div><dt class="mono">Uso</dt><dd data-sheet="use">—</dd></div>
+          <div><dt class="mono">Scadenza</dt><dd data-sheet="deadline">Nessuna fretta</dd></div>
+          <div class="sheet__story"><dt class="mono">In parole tue</dt><dd data-sheet="story">—</dd></div>
+        </dl>
+        <div class="sheet__actions no-print">
+          <button class="btn btn--rec" type="submit" form="brief" data-pay>
+            <span class="rec-dot" aria-hidden="true"></span>Invia e paga l’acconto · {deposit}
+          </button>
+          <p class="mono muted sheet__note">Pagamento sicuro su Stripe. Il prezzo finale lo concordiamo sul brief.</p>
+          <div class="sheet__alt">
+            <button class="btn" type="button" data-print>Scarica PDF</button>
+            <button class="btn" type="button" data-ig>Mandalo su Instagram</button>
+          </div>
+          <p class="mono status" role="status" aria-live="polite" data-status></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="faq wrap section" aria-labelledby="faq-title">
+    <h2 id="faq-title" class="h2">Domande<br />vere.</h2>
+    <dl>
+      {faq.map((f) => (
+        <div class="faq__item">
+          <dt>{f.q}</dt>
+          <dd class="muted">{f.a}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/brief';
+</script>
+
+<style>
+  .intro { padding-top: clamp(7rem, 16vh, 11rem); padding-bottom: 3rem; display: grid; gap: 1.2rem; }
+  .intro p { margin: 0; }
+  .builder { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; padding-bottom: 4rem; }
+
+  .step { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 2.2rem 0 2.6rem; min-width: 0; }
+  .step legend {
+    float: left; width: 100%;
+    font-size: clamp(1.6rem, 1rem + 2vw, 2.6rem); font-weight: 850; font-stretch: 110%;
+    text-transform: uppercase; letter-spacing: -0.02em; line-height: 1;
+    margin-bottom: 0.9rem; display: flex; gap: 0.8rem; align-items: baseline;
+  }
+  .step legend + * { clear: both; }
+  .hint { color: var(--cemento); margin: 0 0 1.2rem; max-width: 52ch; }
+
+  .chips, .refbeats { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip { position: relative; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip span {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px;
+    padding: 0.55rem 0.95rem; border: 1px solid var(--line); font-weight: 600; font-stretch: 105%;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .chip small { font-size: 0.62rem; color: var(--cemento); }
+  .chip:hover span { border-color: var(--gesso); }
+  .chip input:checked + span { background: var(--led); border-color: var(--led); color: var(--gesso); }
+  .chip input:checked + span small { color: var(--gesso); }
+  .chip input:focus-visible + span { outline: 2px solid var(--rec); outline-offset: 2px; }
+  .chip input:disabled + span { opacity: 0.35; }
+
+  .yt { margin-top: 1.6rem; }
+  .yt__row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .yt__row input { flex: 1; }
+  .err { color: var(--rec); min-height: 1.2em; margin: 0.4rem 0 0; }
+  .yt__list { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem; }
+  .yt__list :global(li) { position: relative; background: var(--asfalto-2); border: 1px solid var(--line); }
+  .yt__list :global(.yt__thumb) { all: unset; display: block; width: 100%; aspect-ratio: 16 / 9; cursor: pointer; position: relative; }
+  .yt__list :global(.yt__thumb img) { width: 100%; height: 100%; object-fit: cover; }
+  .yt__list :global(.yt__thumb::after) { content: '▶'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.4rem; background: rgb(11 11 13 / 0.35); }
+  .yt__list :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+  .yt__list :global(.yt__rm) { position: absolute; top: 0.3rem; right: 0.3rem; background: var(--asfalto); border: 1px solid var(--line); width: 2.75rem; height: 2.75rem; cursor: pointer; }
+
+  .ideas { margin-top: 1.4rem; }
+  .ideas summary { cursor: pointer; color: var(--led-tint); min-height: 44px; display: flex; align-items: center; }
+  .ideas ul { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .ideas a { text-decoration: none; border-bottom: 1px solid var(--line); display: inline-block; padding: 0.5rem 0; }
+  .ideas a:hover { border-color: var(--rec); }
+
+  input:not([type='checkbox'], [type='radio'], [type='range']), textarea {
+    width: 100%; background: var(--asfalto-2); border: 1px solid var(--line); border-radius: 0;
+    padding: 0.85rem 0.9rem; min-height: 3.1rem; font-size: 1rem;
+  }
+  input:focus-visible, textarea:focus-visible { outline: 2px solid var(--led-tint); outline-offset: 0; border-color: transparent; }
+  input[type='date'] { color-scheme: dark; max-width: 16rem; }
+  .field { display: grid; gap: 0.5rem; margin-top: 1.4rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .row2 .field { margin-top: 0; }
+
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.6rem; }
+  .slider { display: grid; gap: 0.6rem; }
+  .slider__ends { display: flex; justify-content: space-between; font-size: 0.62rem; }
+  input[type='range'] { appearance: none; background: transparent; width: 100%; height: 2.75rem; }
+  input[type='range']::-webkit-slider-runnable-track { height: 2px; background: var(--line); }
+  input[type='range']::-moz-range-track { height: 2px; background: var(--line); }
+  input[type='range']::-webkit-slider-thumb { appearance: none; width: 1.1rem; height: 1.6rem; margin-top: -0.75rem; background: var(--gesso); border: 0; border-radius: 0; }
+  input[type='range']::-moz-range-thumb { width: 1.1rem; height: 1.6rem; background: var(--gesso); border: 0; border-radius: 0; }
+
+  .minitap { display: flex; gap: 1.5rem; align-items: center; }
+  .minitap__pad { width: 8.5rem; aspect-ratio: 1; background: var(--asfalto-2); border: 1px solid var(--line); display: grid; place-content: center; gap: 0.3rem; cursor: pointer; touch-action: manipulation; }
+  .minitap__pad span { font-size: 2.6rem; font-weight: 900; font-stretch: 125%; line-height: 1; font-variant-numeric: tabular-nums; }
+  .minitap p { margin: 0 0 0.5rem; }
+  .linkish { background: none; border: 0; padding: 0.6rem 0; color: var(--cemento); text-decoration: underline; cursor: pointer; }
+
+  .consent { display: flex; gap: 0.75rem; align-items: flex-start; margin-top: 1.6rem; cursor: pointer; }
+  .consent input { width: 1.25rem; height: 1.25rem; accent-color: var(--rec); margin-top: 0.15rem; flex: none; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  :global([aria-invalid='true']) { border-color: var(--rec) !important; }
+
+  /* track sheet */
+  .sheet { position: sticky; top: 5.5rem; }
+  .sheet__inner { background: var(--gesso); color: var(--asfalto); padding: clamp(1.2rem, 2.4vw, 2rem); }
+  .sheet__head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--asfalto); padding-bottom: 0.6rem; }
+  .sheet__head p { margin: 0; }
+  .sheet__title { font-size: clamp(2.2rem, 1.2rem + 3vw, 4rem); font-weight: 900; font-stretch: 125%; text-transform: uppercase; line-height: 0.9; margin: 1.2rem 0 1rem; overflow-wrap: anywhere; letter-spacing: -0.02em; }
+  .sheet__rows { margin: 0; }
+  .sheet__rows > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid rgb(11 11 13 / 0.15); }
+  .sheet__rows dt { color: #55524c; font-size: 0.66rem; padding-top: 0.2rem; }
+  .sheet__rows dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .sheet__actions { margin-top: 1.4rem; display: grid; gap: 0.75rem; }
+  .sheet__actions .btn { justify-content: center; width: 100%; }
+  .sheet__actions .btn:not(.btn--rec) { border-color: var(--asfalto); color: var(--asfalto); }
+  .sheet__actions .btn:not(.btn--rec)::before { background: var(--asfalto); }
+  @media (hover: hover) { .sheet__actions .btn:not(.btn--rec):hover { color: var(--gesso); } }
+  .sheet__note { margin: 0; color: #55524c; }
+  .sheet__alt { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .status { margin: 0; min-height: 1.4em; color: #55524c; }
+  .status.is-error { color: #b3200c; }
+
+  .faq { display: grid; grid-template-columns: 1fr 1.4fr; gap: 3rem; border-top: 1px solid var(--line); }
+  .faq dl { margin: 0; }
+  .faq__item { border-bottom: 1px solid var(--line); padding: 1.4rem 0; }
+  .faq dt { font-weight: 750; font-size: 1.25rem; font-stretch: 105%; }
+  .faq dd { margin: 0.5rem 0 0; max-width: 55ch; }
+
+  @media (max-width: 960px) {
+    .builder, .faq { grid-template-columns: 1fr; }
+    .sheet { position: static; }
+  }
+  @media (max-width: 560px) {
+    .row2, .sliders { grid-template-columns: 1fr; }
+    .yt__row { flex-direction: column; }
+    .sheet__rows > div { grid-template-columns: 1fr; gap: 0.2rem; }
+    .sheet__alt { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    :global(.site-header), .intro, .form, .faq, .sheet__actions { display: none !important; }
+    .builder { display: block; padding: 0; }
+    .sheet { position: static; }
+    .sheet__inner { padding: 0; }
+  }
+</style>

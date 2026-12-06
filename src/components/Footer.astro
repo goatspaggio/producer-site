@@ -1,0 +1,47 @@
+---
+import { SITE } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer" data-kick>
+  <p class="footer__claim display" aria-hidden="true">Il tempo<br />ha un nome.</p>
+  <div class="footer__grid">
+    <div>
+      <p class="mono muted">Studio</p>
+      <p>{SITE.role}<br />{SITE.city}, {SITE.region}</p>
+    </div>
+    <div>
+      <p class="mono muted">Scrivimi</p>
+      <p><a href={SITE.instagramUrl} rel="me noopener" target="_blank">Instagram @{SITE.instagram}</a></p>
+    </div>
+    <div>
+      <p class="mono muted">Pagine</p>
+      <p><a href="/commissiona">Commissiona un beat</a><br /><a href="/chi-sono">Chi è TAIMA</a></p>
+    </div>
+    <div>
+      <p class="mono muted">Legale</p>
+      <p><a href="/privacy">Privacy</a><br /><a href="/termini">Termini di vendita</a></p>
+    </div>
+  </div>
+  <p class="mono muted footer__legal">© {year} TAIMA · Tutti i beat sono produzioni originali</p>
+</footer>
+
+<style>
+  .site-footer {
+    padding: clamp(5rem, 12vh, 9rem) var(--pad) 1.5rem;
+    background: var(--led);
+    color: var(--gesso);
+    position: relative;
+  }
+  .footer__claim {
+    font-size: clamp(3.2rem, 13vw, 14rem);
+    font-stretch: calc(125% - var(--kick) * 40%);
+    margin-bottom: clamp(3rem, 8vh, 6rem);
+  }
+  .footer__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
+  .footer__grid p { margin: 0 0 0.4rem; }
+  .footer__grid a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .footer__grid a:hover { color: var(--asfalto); }
+  .site-footer .muted { color: rgb(237 234 227 / 0.75); }
+  .footer__legal { margin-top: 4rem; }
+  @media (max-width: 720px) { .footer__grid { grid-template-columns: 1fr 1fr; } }
+</style>
