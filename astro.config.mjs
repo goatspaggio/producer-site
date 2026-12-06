@@ -11,6 +11,8 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'always' },
   adapter: cloudflare({ imageService: 'compile' }),
+  // never inline small assets as data: URLs (the CSP allows fonts from 'self' only)
+  vite: { build: { assetsInlineLimit: 0 } },
   integrations: [
     sitemap({ filter: (page) => !/\/(grazie|og)$/.test(page) }),
   ],

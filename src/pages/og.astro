@@ -2,7 +2,7 @@
 // Source for public/og.jpg (1200x630), captured with headless Chrome by scripts/og.mjs. Not linked, not indexed.
 import '../styles/global.css';
 import { Picture } from 'astro:assets';
-import room from '../assets/studio/room.jpg';
+import wall from '../assets/studio/wall.jpg';
 ---
 <!doctype html>
 <html lang="it">
@@ -12,21 +12,20 @@ import room from '../assets/studio/room.jpg';
     <title>OG — TAIMA</title>
   </head>
   <body class="og">
-    <Picture src={room} formats={['webp']} widths={[1200]} alt="" class="og__bg" />
+    <Picture src={wall} formats={['webp']} widths={[1200]} alt="" class="og__bg" />
     <div class="og__fade"></div>
-    <p class="mono og__meta">Producer e beatmaker · Parma</p>
-    <p class="og__name"><span>T</span><span>A</span><span class="og__i">I</span><span>M</span><span>A</span></p>
-    <p class="mono og__claim">Il tempo ha un nome — beat su commissione</p>
+    <p class="og__meta">Producer e beatmaker a Parma</p>
+    <p class="og__name">TAIMA</p>
+    <p class="og__claim">Beat su commissione, costruiti da zero</p>
     <style>
-      html, body { width: 1200px; height: 630px; overflow: hidden; }
-      body::after { display: none; }
+      html, body { width: 1200px; height: 630px; overflow: clip; }
+      
       .og { position: relative; display: grid; place-content: center; justify-items: center; gap: 18px; }
-      .og :global(.og__bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
-      .og__fade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(11 11 13 / 0.2), #0b0b0d); }
+      .og :global(.og__bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
+      .og__fade { position: absolute; inset: 0; background: rgb(11 11 13 / 0.25); }
       .og p { position: relative; margin: 0; }
-      .og__meta, .og__claim { font-size: 20px; letter-spacing: 0.04em; }
-      .og__name { font-weight: 900; font-stretch: 125%; font-size: 300px; line-height: 0.8; letter-spacing: -0.035em; text-transform: uppercase; }
-      .og__i { color: var(--rec); }
+      .og__meta, .og__claim { font-size: 22px; color: var(--gesso-a80); }
+      .og__name { font-family: var(--font-display); font-weight: 400; font-size: 200px; line-height: 1; letter-spacing: 0.08em; margin-right: -0.08em !important; }
     </style>
   </body>
 </html>

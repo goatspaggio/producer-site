@@ -1,46 +1,59 @@
-// The site's audio engine. One <audio> element, routed through a low-pass filter and an analyser.
-// The analyser looks for kick drums (energy below ~150 Hz). Every hit is written as `--kick` (0..1)
-// on every [data-kick] element: the "sidechain" that squeezes the type.
-// With the audio off, a silent metronome ticks instead, because the name TAIMA comes from "timer".
+// The site's audio engine. One <audio> element → low-pass filter → presence → volume → speakers.
+// The filter is the point: away from the Beat window the music sits muffled in the background, like a
+// session heard through the studio door. Bringing the Beat window to the front opens it up, smoothly.
 
-type State = { playing: boolean; slug: string | null };
+type State = { playing: boolean; slug: string; volume: number };
 type Listener = (s: State) => void;
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const DEFAULT_SLUG = 'momoney';
+const VOL_KEY = 'taima:volume';
+/** First visit: quiet, so the beat never ambushes anyone. */
+const DEFAULT_VOLUME = 0.08;
+/** Cut-off frequencies, in Hz. */
+const CLOSED = 300; // the laptop lid shut
+const MUFFLED = 800; // the desktop: through the door
+const OPEN = 20000; // the Beat window: full range
+/** Seconds the filter takes to open or close. */
+const TONE_TIME = 1.4;
+
 const listeners = new Set<Listener>();
 let el: HTMLAudioElement | null = null;
 let ctx: AudioContext | null = null;
-let analyser: AnalyserNode | null = null;
 let filter: BiquadFilterNode | null = null;
-let bins: Float32Array<ArrayBuffer> | null = null;
-let prev: Float32Array<ArrayBuffer> | null = null;
-let state: State = { playing: false, slug: null };
-let targets: HTMLElement[] = [];
-let env = 0, peak = 6, raf = 0, metroStart = performance.now();
+let presence: GainNode | null = null;
+let gain: GainNode | null = null;
+let open = false;
+let intro = 1; // 0..1 while the laptop opens on the home page
+let retry: (() => void) | null = null;
 
-export const DEFAULT_SLUG = 'extendo';
-const METRONOME_BPM = 92;
+function storedVolume() {
+  try {
+    const raw = localStorage.getItem(VOL_KEY);
+    const v = Number(raw);
+    return raw !== null && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME;
+  } catch { return DEFAULT_VOLUME; }
+}
+
+let state: State = { playing: false, slug: DEFAULT_SLUG, volume: storedVolume() };
+
+const cutoff = () => (intro < 1 ? CLOSED * (MUFFLED / CLOSED) ** intro : open ? OPEN : MUFFLED);
 
 function graph() {
   if (ctx) return;
   el = new Audio();
   el.loop = true;
-  el.preload = 'none';
+  el.preload = 'auto';
   ctx = new AudioContext();
   const src = ctx.createMediaElementSource(el);
   filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 20000;
-  filter.Q.value = 6;
-  analyser = ctx.createAnalyser();
-  analyser.fftSize = 1024;
-  analyser.smoothingTimeConstant = 0;
-  bins = new Float32Array(analyser.frequencyBinCount);
-  prev = new Float32Array(analyser.frequencyBinCount);
-  // analyse before the filter so the kick still drives the type when the filter is closed
-  src.connect(analyser);
-  src.connect(filter).connect(ctx.destination);
-  el.addEventListener('ended', () => set({ playing: false }));
+  filter.Q.value = 0.6; // no resonant bump at the cut-off
+  filter.frequency.value = cutoff();
+  presence = ctx.createGain();
+  presence.gain.value = 0.3 + 0.7 * intro;
+  gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(filter).connect(presence).connect(gain).connect(ctx.destination);
   el.addEventListener('pause', () => set({ playing: false }));
   el.addEventListener('playing', () => set({ playing: true }));
 }
@@ -51,72 +64,41 @@ function set(patch: Partial<State>) {
   listeners.forEach((l) => l(state));
 }
 
-function frame(now: number) {
-  let level = 0;
-  if (state.playing && analyser && bins && ctx) {
-    // spectral flux of the low end: how many dB the bins below ~250 Hz jumped since the last frame.
-    // Mastered trap keeps the 808 loud all the time, so absolute energy is useless; the attack is not.
-    analyser.getFloatFrequencyData(bins);
-    const hz = ctx.sampleRate / analyser.fftSize;
-    const top = Math.max(3, Math.round(250 / hz));
-    let flux = 0;
-    for (let i = 1; i <= top; i++) {
-      const d = bins[i] - prev![i];
-      if (d > 0 && Number.isFinite(d)) flux += d;
-      prev![i] = bins[i];
-    }
-    flux /= top;
-    if (flux > 0) {
-      peak = Math.max(peak * 0.995, flux, 6);
-      const r = flux / peak;
-      level = r < 0.3 ? 0 : Math.min(1, (r - 0.3) / 0.6);
-    } else {
-      level = 0; // same analysis window as the previous frame
-    }
-  } else if (!reduce) {
-    const beat = 60000 / METRONOME_BPM;
-    const phase = ((now - metroStart) % beat) / beat;
-    level = Math.pow(1 - phase, 6) * 0.55;
-  }
-  env = level > env ? level : env * 0.86;
-  const v = env.toFixed(3);
-  for (const t of targets) t.style.setProperty('--kick', v);
-  raf = requestAnimationFrame(frame);
+/** Browsers refuse audio until the visitor clicks, taps or presses a key. If a play was refused,
+ *  the next such gesture anywhere starts it (unless that gesture is on a play button itself). */
+function armRetry(slug: string, fadeIn: number) {
+  disarm();
+  const events = ['pointerdown', 'pointerup', 'keydown', 'touchend'] as const;
+  const go = (e: Event) => {
+    if ((e.target as Element | null)?.closest?.('[data-play], [data-track-play], [data-seek]')) return;
+    disarm();
+    play(slug, { fadeIn });
+  };
+  events.forEach((t) => addEventListener(t, go, { capture: true, passive: true }));
+  retry = () => events.forEach((t) => removeEventListener(t, go, { capture: true }));
 }
+function disarm() { retry?.(); retry = null; }
 
-export function bindKickTargets() {
-  targets = Array.from(document.querySelectorAll<HTMLElement>('[data-kick]'));
-}
-
-export function start() {
-  bindKickTargets();
-  cancelAnimationFrame(raf);
-  if (reduce) return;
-  raf = requestAnimationFrame(frame);
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) cancelAnimationFrame(raf);
-  else start();
-});
-
-export async function play(slug: string = state.slug ?? DEFAULT_SLUG) {
+/** Starts a beat. Safe to call without a gesture: if the browser refuses, it starts on the next one. */
+export function play(slug: string = state.slug, { fadeIn = 0.25 } = {}) {
   graph();
-  if (!el || !ctx) return;
-  if (state.slug !== slug) {
-    el.src = `/audio/${slug}.mp3`;
-    peak = 6;
-  }
+  if (!el || !ctx || !gain) return Promise.resolve();
+  disarm();
+  if (!el.src || state.slug !== slug) el.src = `/audio/${slug}.mp3`;
   set({ slug });
-  if (ctx.state === 'suspended') await ctx.resume();
-  try {
-    await el.play();
-  } catch {
+  ctx.resume().catch(() => {}); // not awaited: without a gesture it never settles
+  const t = ctx.currentTime;
+  gain.gain.cancelScheduledValues(t);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(state.volume, t + fadeIn);
+  return el.play().catch((err: DOMException) => {
     set({ playing: false });
-  }
+    if (err?.name === 'NotAllowedError') armRetry(slug, fadeIn);
+  });
 }
 
 export function pause() {
+  disarm();
   el?.pause();
 }
 
@@ -125,11 +107,31 @@ export function toggle(slug?: string) {
   else play(slug);
 }
 
-/** 0 = muffled (180 Hz), 1 = fully open. Exponential, like a real cutoff knob. */
-export function setCutoff(t: number) {
-  if (!filter || !ctx) return;
-  const f = 180 * Math.pow(20000 / 180, Math.min(1, Math.max(0, t)));
-  filter.frequency.setTargetAtTime(f, ctx.currentTime, 0.05);
+export function setVolume(v: number) {
+  const volume = Math.min(1, Math.max(0, v));
+  if (gain && ctx) gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.03);
+  try { localStorage.setItem(VOL_KEY, String(volume)); } catch { /* private mode */ }
+  set({ volume });
+}
+
+/** Full range (the Beat window is in front) or muffled (everywhere else). Glides, never jumps. */
+export function setTone(full: boolean) {
+  if (full === open) return;
+  open = full;
+  if (!filter || !ctx || intro < 1) return;
+  const f = filter.frequency, t = ctx.currentTime;
+  f.cancelScheduledValues(t);
+  f.setValueAtTime(Math.max(20, f.value), t);
+  f.exponentialRampToValueAtTime(cutoff(), t + TONE_TIME);
+}
+
+/** The home opening: as the lid lifts (0..1) the sound gets louder and brighter. */
+export function setIntro(p: number) {
+  intro = Math.min(1, Math.max(0, p));
+  if (!filter || !ctx || !presence) return;
+  const t = ctx.currentTime;
+  filter.frequency.setTargetAtTime(cutoff(), t, 0.06);
+  presence.gain.setTargetAtTime(0.3 + 0.7 * intro, t, 0.06);
 }
 
 export function onChange(l: Listener) {
@@ -142,3 +144,8 @@ export const getState = () => state;
 
 /** Playback position of the current beat, 0..1. */
 export const progress = () => (el && el.duration ? el.currentTime / el.duration : 0);
+
+/** Seek within the current beat, 0..1. */
+export function seek(t: number) {
+  if (el && el.duration) el.currentTime = Math.min(0.999, Math.max(0, t)) * el.duration;
+}

@@ -18,6 +18,8 @@ const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 
 const PREVIEW_SECONDS = 30;
 const PEAK_BARS = 160;
+// Beats published whole instead of as a 30 s preview. MOMONEY opens the site and plays in full.
+const FULL = new Set(['momoney']);
 
 // file name in _materiali/beat -> slug used by the site (see src/data/beats.ts)
 const BEAT_SLUGS = {
@@ -68,8 +70,8 @@ function loudestWindow({ rate, mono, duration }) {
   return Math.min(best / 2, Math.max(0, duration - PREVIEW_SECONDS));
 }
 
-function peaks({ rate, mono }, start) {
-  const from = Math.floor(start * rate), len = Math.floor(PREVIEW_SECONDS * rate);
+function peaks({ rate, mono }, start, seconds = PREVIEW_SECONDS) {
+  const from = Math.floor(start * rate), len = Math.floor(seconds * rate);
   const step = Math.floor(len / PEAK_BARS), out = [];
   for (let k = 0; k < PEAK_BARS; k++) {
     // RMS, not peak: mastered beats hit 0 dBFS everywhere, peaks would draw a flat bar
@@ -88,15 +90,17 @@ async function beats() {
     const path = join(SRC_BEATS, file);
     if (!existsSync(path)) { console.warn(`skip ${file}: missing`); continue; }
     const wav = readWav(path);
-    const start = loudestWindow(wav);
+    const full = FULL.has(slug);
+    const start = full ? 0 : loudestWindow(wav);
+    const seconds = full ? wav.duration : PREVIEW_SECONDS;
     execFileSync(FFMPEG, [
-      '-y', '-loglevel', 'error', '-ss', start.toFixed(2), '-t', String(PREVIEW_SECONDS), '-i', path,
-      '-af', `afade=t=in:d=0.08,afade=t=out:st=${PREVIEW_SECONDS - 2}:d=2`,
+      '-y', '-loglevel', 'error', '-ss', start.toFixed(2), '-t', seconds.toFixed(2), '-i', path,
+      '-af', full ? 'afade=t=in:d=0.02' : `afade=t=in:d=0.08,afade=t=out:st=${PREVIEW_SECONDS - 2}:d=2`,
       '-ar', '44100', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1',
       join(OUT_AUDIO, `${slug}.mp3`),
     ]);
-    data[slug] = { peaks: peaks(wav, start), duration: Math.round(wav.duration) };
-    console.log(`beat ${slug}: preview from ${start.toFixed(1)} s of ${wav.duration.toFixed(0)} s`);
+    data[slug] = { peaks: peaks(wav, start, seconds), duration: Math.round(seconds), full };
+    console.log(`beat ${slug}: ${full ? 'full track' : `preview from ${start.toFixed(1)} s`} of ${wav.duration.toFixed(0)} s`);
   }
   mkdirSync(OUT_DATA, { recursive: true });
   writeFileSync(join(OUT_DATA, 'peaks.json'), JSON.stringify(data));
@@ -125,8 +129,20 @@ async function photos() {
     await img.extract(p.crop).jpeg({ quality: 90, mozjpeg: true }).toFile(join(OUT_PHOTOS, p.out));
     console.log(`photo ${p.out}`);
   }
+  await wallpaper();
+}
+
+// The desktop wallpaper: the room, darkened and softened once here, so the page needs no CSS filter
+// and the 3D laptop screen can draw exactly the same pixels.
+async function wallpaper() {
+  const room = join(OUT_PHOTOS, 'room.jpg');
+  if (!existsSync(room)) return;
+  await sharp(room).resize({ width: 1800 }).blur(3).modulate({ brightness: 0.4, saturation: 0.38 }).linear(0.92, 2)
+    .jpeg({ quality: 86, mozjpeg: true }).toFile(join(OUT_PHOTOS, 'wall.jpg'));
+  console.log('photo wall.jpg');
 }
 
 const which = process.argv[2];
 if (!which || which === 'beats') await beats();
 if (!which || which === 'photos') await photos();
+if (which === 'wallpaper') await wallpaper();

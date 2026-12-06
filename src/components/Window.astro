@@ -1,0 +1,24 @@
+---
+// A TAIMA OS window. Each window is also a real page: the close link goes to the desktop.
+interface Props {
+  /** Window id, also its path: "beat" lives at /beat. */
+  name: string;
+  title: string;
+  icon?: 'folder' | 'doc' | 'page';
+  size?: 's' | 'm' | 'l';
+}
+const { name, title, icon = 'folder', size = 'm' } = Astro.props;
+const src = `/icons/${icon === 'folder' ? (name === 'chi-sono' ? 'folder-chi' : 'folder-beat') : icon}.svg`;
+---
+<section class={`win win--${size}`} data-win={name} data-title={title} data-href={`/${name}`} aria-labelledby={`win-${name}`}>
+  <header class="win__bar" data-win-bar>
+    <img class="win__icon" src={src} width="25" height="20" alt="" />
+    <span class="win__title" id={`win-${name}`} tabindex="-1" data-win-title>{title}</span>
+    <a class="win__close" href="/" data-win-close aria-label={`Chiudi ${title}`}>
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2 2 12" /></svg>
+    </a>
+  </header>
+  <div class="win__body">
+    <slot />
+  </div>
+</section>

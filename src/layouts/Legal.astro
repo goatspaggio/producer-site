@@ -1,17 +1,14 @@
 ---
 import Base from './Base.astro';
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+import Window from '../components/Window.astro';
+interface Props { name: string; title: string; description: string }
+const { name, title, description } = Astro.props;
 ---
 <Base title={title} description={description}>
-  <article class="legal wrap">
-    <h1 class="h2">{title}</h1>
-    <slot />
-  </article>
+  <Window name={name} title={title} icon="page" size="m">
+    <article class="doc">
+      <h1>{title}</h1>
+      <slot />
+    </article>
+  </Window>
 </Base>
-<style>
-  .legal { padding-top: clamp(7rem, 16vh, 10rem); padding-bottom: 6rem; max-width: 52rem; }
-  .legal :global(h2) { font-size: 1.4rem; font-weight: 800; font-stretch: 110%; text-transform: uppercase; margin: 2.4rem 0 0.6rem; }
-  .legal :global(p), .legal :global(li) { color: #cfccc5; max-width: 65ch; }
-  .legal :global(.draft) { color: var(--rec); border: 1px solid var(--rec); padding: 0.8rem 1rem; margin-top: 2rem; }
-</style>

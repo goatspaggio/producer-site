@@ -1,0 +1,28 @@
+---
+// The home page opening: a closed laptop on TAIMA's desk. Scrolling opens it a frame at a time (and
+// back), a click or a tap opens it all the way; MOMONEY starts with it. The poster is a still of the
+// same 3D scene, shown until the live scene is ready. Without JavaScript the link reveals the desktop.
+import { getImage } from 'astro:assets';
+import wide from '../assets/intro-poster.jpg';
+import tall from '../assets/intro-poster-tall.jpg';
+
+const set = async (src: ImageMetadata, widths: number[], format: 'avif' | 'webp') => {
+  const imgs = await Promise.all(widths.map((width) => getImage({ src, width, format, quality: 70 })));
+  return imgs.map((img, i) => `${img.src} ${widths[i]}w`).join(', ');
+};
+const tallAvif = await set(tall, [450, 900], 'avif');
+const wideAvif = await set(wide, [960, 1440, 1920], 'avif');
+const wideWebp = await set(wide, [960, 1440, 1920], 'webp');
+const fallback = await getImage({ src: wide, width: 1440, format: 'jpg', quality: 72 });
+---
+<div class="intro" data-intro>
+  <picture>
+    <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcset={tallAvif} sizes="100vw" />
+    <source type="image/avif" srcset={wideAvif} sizes="100vw" />
+    <source type="image/webp" srcset={wideWebp} sizes="100vw" />
+    <img class="intro__poster" src={fallback.src} width="1920" height="1080" alt="" fetchpriority="high" decoding="async" />
+  </picture>
+  <canvas class="intro__gl" data-intro-gl aria-hidden="true"></canvas>
+  <a class="intro__open" href="#desktop" data-intro-open>Apri il laptop</a>
+  <span class="intro__hint" aria-hidden="true"></span>
+</div>

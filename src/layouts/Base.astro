@@ -1,9 +1,11 @@
 ---
 import '../styles/global.css';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+import { Picture } from 'astro:assets';
+import Taskbar from '../components/Taskbar.astro';
 import { SITE } from '../data/site';
-import monaUrl from '@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2?url';
+import wall from '../assets/studio/wall.jpg';
+import bodoniUrl from '@fontsource-variable/libre-bodoni/files/libre-bodoni-latin-wght-normal.woff2?url';
+import hankenUrl from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -11,10 +13,16 @@ interface Props {
   /** Extra JSON-LD nodes for this page. */
   schema?: Record<string, unknown>[];
   noindex?: boolean;
-  bodyClass?: string;
+  /** The home page: the wordmark is its h1 and the laptop opening plays. */
+  home?: boolean;
 }
 
-const { title, description, schema = [], noindex = false, bodyClass } = Astro.props;
+const { title, description, schema = [], noindex = false, home = false } = Astro.props;
+const icons = [
+  { href: '/beat', label: 'Beat', icon: 'folder-beat' },
+  { href: '/chi-sono', label: 'Chi sono', icon: 'folder-chi' },
+  { href: '/commissiona', label: 'Commissiona', icon: 'doc' },
+];
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', site).href;
 const ogImage = new URL('/og.jpg', site).href;
@@ -62,7 +70,8 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="preload" href={monaUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={bodoniUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={hankenUrl} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#0b0b0d" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -85,13 +94,31 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     <script type="application/ld+json" set:html={jsonLd} />
     <slot name="head" />
   </head>
-  <body class={bodyClass}>
+  <body>
     <a class="skip" href="#main">Salta al contenuto</a>
-    <Header />
-    <main id="main">
-      <slot />
-    </main>
-    <Footer />
+    <div class={home ? 'os is-pre' : 'os'} id="desktop" data-os>
+      <div class="wall">
+        <Picture src={wall} formats={['avif', 'webp']} widths={[960, 1440, 1800]} sizes="100vw" alt="" quality={70} loading="eager" fetchpriority={home ? 'low' : 'high'} decoding="async" data-wall />
+        <div class="wall__brand">
+          {home
+            ? <h1 class="wordmark" data-paint>{SITE.name}</h1>
+            : <p class="wordmark" aria-hidden="true">{SITE.name}</p>}
+        </div>
+      </div>
+      <nav class="icons" aria-label="Desktop">
+        {icons.map((i) => (
+          <a href={i.href}>
+            <img src={`/icons/${i.icon}.svg`} width="80" height="64" alt="" data-paint />
+            <span data-paint>{i.label}</span>
+          </a>
+        ))}
+      </nav>
+      <main id="main" class="wins" data-wins>
+        <slot />
+      </main>
+      <Taskbar />
+    </div>
+    <slot name="intro" />
     <script>
       import '../scripts/core';
     </script>

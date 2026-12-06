@@ -80,4 +80,6 @@ Per arrivarci:
 
 Metti i nuovi beat (WAV) in `_materiali/beat/` e le foto in `_materiali/foto/`. Poi aggiungi il beat in `scripts/prepare-assets.mjs` (`BEAT_SLUGS`) e in `src/data/beats.ts`, e lancia `npm run assets`.
 
+Sul sito i beat sono anteprime di 30 secondi, tranne quelli elencati in `FULL` nello stesso script: ora c'è solo MOMONEY, che apre il sito ed è online intero. Un beat intero online si può registrare e scaricare: mettici solo quelli che vuoi far girare.
+
 Per le foto vale la regola di sempre: niente loghi o copertine di altri visibili sugli schermi.

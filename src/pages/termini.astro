@@ -3,8 +3,8 @@ import Legal from '../layouts/Legal.astro';
 import { SITE, DEPOSIT } from '../data/site';
 const deposit = (DEPOSIT.amountCents / 100).toFixed(0);
 ---
-<Legal title="Termini di vendita" description="Condizioni per commissionare un beat a TAIMA: acconto, consegna, revisioni, diritti d'uso.">
-  <p class="draft mono">Bozza da completare (prezzi, licenze, dati fiscali) e far verificare da un professionista prima della pubblicazione.</p>
+<Legal name="termini" title="Termini di vendita" description="Condizioni per commissionare un beat a TAIMA: acconto, consegna, revisioni, diritti d'uso.">
+  <p class="draft">Bozza da completare (prezzi, licenze, dati fiscali) e far verificare da un professionista prima della pubblicazione.</p>
   <h2>Il servizio</h2>
   <p>TAIMA realizza beat su commissione partendo dal brief che invii dal sito. Il prezzo finale si concorda dopo aver letto il brief.</p>
   <h2>Acconto</h2>
@@ -16,5 +16,9 @@ const deposit = (DEPOSIT.amountCents / 100).toFixed(0);
   <h2>Recesso</h2>
   <p>Trattandosi di un contenuto realizzato su misura secondo le indicazioni del cliente, il diritto di recesso può essere escluso ai sensi dell’art. 59 del Codice del Consumo. <strong>[Da verificare con un professionista.]</strong></p>
   <h2>Contatti</h2>
-  <p>Instagram <a href={SITE.instagramUrl}>@{SITE.instagram}</a> · <strong>[email]</strong> · <strong>[dati fiscali]</strong></p>
+  <ul>
+    <li>Instagram <a href={SITE.instagramUrl}>@{SITE.instagram}</a></li>
+    <li>Email: <strong>[email]</strong></li>
+    <li>Dati fiscali: <strong>[dati fiscali]</strong></li>
+  </ul>
 </Legal>

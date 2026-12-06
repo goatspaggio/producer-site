@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import Window from '../components/Window.astro';
+import Waveform from '../components/Waveform.astro';
+import { beats } from '../data/beats';
+
+const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const schema = [{
+  '@type': 'ItemList',
+  name: 'Beat di TAIMA',
+  itemListElement: beats.map((b, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    item: { '@type': 'MusicRecording', name: b.title, genre: b.tag, byArtist: { '@id': new URL('/#taima', Astro.site).href } },
+  })),
+}];
+---
+<Base
+  title="Beat trap e rap da ascoltare"
+  description="Ascolta i beat di TAIMA, producer di Parma: trap hard, rage, vibe alla Future, boss music alla Rick Ross. Scegline uno come riferimento per il tuo beat su commissione."
+  schema={schema}
+>
+  <Window name="beat" title="Beat" size="m">
+    <div class="beats">
+      <header class="beats__head">
+        <h1>Beat</h1>
+        <p>Tutti fatti in questo studio. Momoney è intero, gli altri sono anteprime di 30 secondi.</p>
+      </header>
+      <ol class="tracks">
+        {beats.map((b) => (
+          <li class="track" data-track={b.slug} data-track-title={b.title}>
+            <button class="track__play" type="button" data-track-play aria-pressed="false" aria-label={`Ascolta ${b.title}`}>
+              <svg class="i-play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5v11l9.5-5.5Z" /></svg>
+              <svg class="i-pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /></svg>
+            </button>
+            <div class="track__meta">
+              <h2 class="track__title">{b.title}</h2>
+              <p class="track__tag">{b.tag}</p>
+            </div>
+            <p class="track__line">{b.line}</p>
+            <div class="track__wave" data-seek><Waveform peaks={b.peaks} /></div>
+            <span class="track__time">{time(b.duration)}</span>
+            <a class="track__ask" href={`/commissiona?ref=${b.slug}`}>Voglio qualcosa così</a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </Window>
+</Base>

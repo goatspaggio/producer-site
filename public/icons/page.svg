@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="64" viewBox="0 0 80 64" role="img" aria-label="Pagina">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8d3c8"/><stop offset="1" stop-color="#bfb8ab"/></linearGradient>
+    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f3ec"/><stop offset="1" stop-color="#e0dbd0"/></linearGradient>
+    <filter id="s" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.5"/></filter>
+  </defs>
+  <defs>
+    <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f6f0"/><stop offset="1" stop-color="#e4dfd4"/></linearGradient>
+    <filter id="s" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.5"/></filter>
+  </defs>
+  <g filter="url(#s)">
+    <path fill="url(#p)" d="M22.5 4H49l12 12v40.5a3.5 3.5 0 0 1-3.5 3.5h-35a3.5 3.5 0 0 1-3.5-3.5v-49A3.5 3.5 0 0 1 22.5 4z"/>
+    <path fill="#d3cdc0" d="M49 4v8.5a3.5 3.5 0 0 0 3.5 3.5H61z"/>
+  </g>
+  <rect x="25" y="20" width="18" height="3" rx="1.5" fill="#8f8a80"/>
+  <g fill="#bdb7aa"><rect x="25" y="28" width="30" height="1.6" rx=".8"/><rect x="25" y="33" width="30" height="1.6" rx=".8"/><rect x="25" y="38" width="30" height="1.6" rx=".8"/><rect x="25" y="43" width="19" height="1.6" rx=".8"/></g>
+  <rect x="25" y="48" width="30" height="1.6" rx=".8" fill="#bdb7aa"/>
+</svg>
